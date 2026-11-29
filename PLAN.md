@@ -16,7 +16,7 @@
 - `reportWeekday` left out of the config: the status week is Monday to Friday and the report date is that Friday. Make it configurable if a DM needs another day.
 - The `--session` flag is now `--stream` (`--session` still works as an alias); config key `streams`; default stream id `main`.
 - `ledger backfill` now takes `--through DATE` so a project can be adopted mid-stream.
-- Transcript size cap: `limits.maxTranscriptWords` = 12,000, **warning only** (the author's transcripts run 30 to 60 minutes, roughly 4,000 to 9,000 words). Revisit after a real long-transcript run.
+- Size cap: `limits.maxTranscriptWords` = 12,000, **warning only**. This was sized for raw transcripts; the author's real inputs are AI meeting notes, so it becomes per source type in Phase 2 (section 4.3).
 - No neutral PPT template yet (`python-pptx` 1.0.2 now installed for the user; template to be built in Phase 3); the PPT leak test skips until `core/templates/template.pptx` exists. Due in Phase 3.
 - Added `check_config.py`, which enforces the D-8 licence rule (`dataPolicy.licenceBasis`).
 - Verified on Python 3.9; scripts need 3.9 or newer.
@@ -36,7 +36,8 @@ Turn the VE project into a product that any EPAM delivery manager can install in
 | G5 | v1 outputs | Working WBS + actions/RAID; weekly client status (MD + PPT); internal HTML dashboard; daily and weekly action digests. |
 | G6 | Onboarding | Guided `/dl-setup` interview. Accepts a SoW or quarterly plan as input so the WBS **starts from the DM's input**, then is tracked and updated from daily transcripts. If the DM has their own formats, use them; otherwise use the defaults from the VE project. |
 | G7 | Planning model | Baseline WBS plus weekly plan (fixed baseline weeks, status, x-of-y, slip/stale rules). Calendar and dates are configurable. Agile/sprint mode is out of v1. |
-| G8 | Input | Drop transcript files into an inbox folder. No connectors in v1. |
+| G8 | Input | Drop meeting-record files into an inbox folder. No connectors in v1. |
+| G13 | Source type | The author uploads **Teams/Loop AI meeting notes** as Markdown or text, not raw transcripts. v1 targets meeting notes. Raw transcripts are a later option, kept possible through `sourceType` in the config. Input format: `.md`/`.txt` only (no `.docx` step in v1). |
 | G9 | Scope of an install | One workspace per project. Several meeting streams per project are supported (the VE "sessions" idea). |
 | G10 | Custom formats | Field-mapping config: the DM's columns and headings map to canonical fields. Logic runs on canonical fields; reports render back into the DM's format. |
 | G11 | Client safety | Kept as core and configurable: `audience` tagging, client-pack filter, leak test. Org names and owner lists come from setup. |
@@ -117,6 +118,20 @@ The adapter files (rules, commands) are installed alongside, so the workspace st
 JSON keeps scripts stdlib-only. YAML would need PyYAML (open decision D-5).
 
 Blocks: `project` (name, client, DM); `orgs` (internal org id, client org id, display names); `people` (name, org, role); `calendar` (start date, total weeks, working days, report weekday); `streams` (id, label, path template); `tracks` (optional); `thresholds` (stale days, high-risk product, freshness, token caps); `formats` (see section 5); `claimsToAvoid`; `reportWindow`; `paths`.
+
+### 4.3 Source type: meeting notes first (G13)
+
+The VE project's inputs were Teams/Loop AI notes (Decisions, Open questions and Meeting notes sections, about 700 to 2,400 words on most days). The extract design in section 3 was sized for raw transcripts. Changes for notes, to be built in Phase 2:
+
+1. **`sourceType` per stream:** `meeting-notes` (default) or `raw-transcript` (reserved, not built in v1). The extract step reads the rules for the stream's type.
+2. **Inline extract for short inputs:** `extract.inlineBelowWords` (about 3,000). Below it, the main agent writes the ingest summary itself, with no subagent or fresh chat. The summary file is still always written (the validator, ledger and line refs depend on it).
+3. **Per-type size caps** (warn only): meeting notes about 4,000 words; raw transcripts 12,000. A far larger "note" is probably a merge of several days or a transcript.
+4. **Token budget:** the 8k to 25k extract figure is for raw transcripts. Expect about 3k to 6k for notes; re-baseline the caps after the first real runs.
+5. **Trust rules:** AI notes can misattribute speakers and misname terms. Owners and dates must be stated in the note; unclear items go to Uncertainties; the AI-notes disclaimer does not relax the "Done needs explicit completion wording" rule.
+6. **Setup asks what the DM uploads:** `/dl-setup` takes one sample note and records its headings (for example Decisions, Open questions) as extract hints in the config, so the extract step maps those sections directly.
+7. **Terminology:** "meeting record" in the skills and docs, with "meeting notes" and "raw transcript" as the two source types. The current `transcript` wording in scripts and config (`pathTemplate`, `maxTranscriptWords`) is renamed in Phase 2.
+
+Unchanged: the ledger and hashing, the staged diff gate, the validator, the client safety model and the data policy (D-8 applies to notes as much as to transcripts).
 
 ## 5. Canonical schema and format mapping (G10)
 
@@ -220,7 +235,7 @@ Namespaced `dl-*`, plus tool-specific spellings in each adapter.
 |---|---|---|
 | **0. Review** | This plan, D-1 to D-9 answered (done), GitLab path, check D-8 against EPAM guidance | Sign-off; GitLab path known; no pilot on real client transcripts before D-8 is confirmed for that project |
 | **1. Extract and parameterise** | New repo; `core/scripts` with VE constants removed, config schema, sanitised fixture, `AGENTS.md` and neutral skills | VE-free grep is clean; existing tests green on the fixture |
-| **2. Claude plugin (daily path)** | `adapters/claude-plugin`; `/dl-setup` (defaults only), `/dl-ingest`, `/dl-digest`, `/dl-check` | New workspace from scratch to first saved ingest with diff gate |
+| **2. Claude plugin (daily path)** | `adapters/claude-plugin`; `/dl-setup` (defaults only, plus sample-note heading hints), `/dl-ingest`, `/dl-digest`, `/dl-check`; section 4.3 changes (`sourceType`, inline extract, per-type caps, rename to "meeting record") | New workspace from scratch to first saved ingest with diff gate |
 | **3. Publish** | `/dl-publish weekly` + PPT, `/dl-publish dashboard`, client-safety checks | Leak test green; dashboard has live data; works on the fixture |
 | **4. Formats and seeding** | `dl map`, mapping read/write, SoW/plan-seeded baseline in setup | Round-trip test on at least 2 sample custom formats; seeded WBS reviewed by DM |
 | **5. Cursor and GHCP adapters** | Generator in `build/`; both adapters | Same ingest and publish scenario passes in each tool |
@@ -251,7 +266,7 @@ Rough effort: 1–2 sessions for Phases 1, 2, 3 and 5 each, 2–3 for Phase 4 (t
 | D-3 | Pilot DMs | **Just the author for now**, on Claude Code. Recruit 2–3 more (ideally one on Cursor and one on GHCP) once the Claude plugin works. |
 | D-4 | Default report/PPT template | **Neutral default**; the VE template becomes a sample under `examples/`. |
 | D-5 | Config format | **JSON** (stdlib only). |
-| D-6 | Transcript language and size | **English only**, with a documented size cap. |
+| D-6 | Transcript language and size | **English only**, size cap **warn only**. Superseded in part by G13: the cap is per source type (section 4.3). |
 | D-7 | Bi-weekly / steering report | **Out of v1**; reuse two weekly reports. |
 | D-8 | AI tooling on client transcripts | **Policy rule (from the author):** use client-provided licences; or, if EPAM licences are used, an **NDA between EPAM and the client must be in place** and the client transcripts are **stored within EPAM for delivery tracking**. The author's working rule, with no EPAM policy source yet; the DM guide labels it as such. Still to be checked with EPAM security before any pilot on real client transcripts (section 10, Phase 0 gate). |
 | D-9 | Script invocation | **Plain Python scripts** for v1; a pip package may follow. |
