@@ -1,0 +1,255 @@
+# Delivery Lens: generic plan
+
+**Status:** Draft v0.1 for review
+**Author:** Delivery Manager (EPAM) + Claude Code
+**Date:** 29 November 2026
+**Source project:** `maestro-pm-latest` (VitalEdge, plan v6.4), referred to below as the **VE project**
+**Working name:** Delivery Lens (rename freely)
+
+---
+
+## 1. Goal
+
+Turn the VE project into a product that any EPAM delivery manager can install in Claude Code, Cursor or GitHub Copilot. From daily meeting transcripts it keeps a working WBS, actions, RAID, a weekly client status (Markdown and PPT), an internal HTML dashboard and daily/weekly action digests.
+
+## 2. Decisions recorded (from the review questions)
+
+| # | Topic | Decision |
+|---|-------|----------|
+| G1 | Audience | EPAM delivery managers; internal distribution. EPAM data-handling rules can be built in. Design the core without EPAM specifics so it can be opened up later (cheap to keep, so I assumed it). |
+| G2 | Packaging | One portable core (instructions, scripts, templates, `AGENTS.md`) plus thin per-tool adapters. |
+| G3 | First adapter | Claude Code plugin, built and tested end to end first. Cursor second, GHCP third. |
+| G4 | Runtime | Python 3 for scripts; `python-pptx` optional (PPT only). |
+| G5 | v1 outputs | Working WBS + actions/RAID; weekly client status (MD + PPT); internal HTML dashboard; daily and weekly action digests. |
+| G6 | Onboarding | Guided `/dl-setup` interview. Accepts a SoW or quarterly plan as input so the WBS **starts from the DM's input**, then is tracked and updated from daily transcripts. If the DM has their own formats, use them; otherwise use the defaults from the VE project. |
+| G7 | Planning model | Baseline WBS plus weekly plan (fixed baseline weeks, status, x-of-y, slip/stale rules). Calendar and dates are configurable. Agile/sprint mode is out of v1. |
+| G8 | Input | Drop transcript files into an inbox folder. No connectors in v1. |
+| G9 | Scope of an install | One workspace per project. Several meeting streams per project are supported (the VE "sessions" idea). |
+| G10 | Custom formats | Field-mapping config: the DM's columns and headings map to canonical fields. Logic runs on canonical fields; reports render back into the DM's format. |
+| G11 | Client safety | Kept as core and configurable: `audience` tagging, client-pack filter, leak test. Org names and owner lists come from setup. |
+| G12 | VE project | New repo. The VE project is not refactored. Later it is re-pointed at the plugin; a sanitised VE sample becomes the regression fixture. |
+
+## 3. What I found in the VE project
+
+### 3.1 Keep as-is (the real value)
+
+- Extract once, into a summary of 60 lines or fewer with line refs. Later steps read only active rows.
+- The model writes only to staged copies. Diff review gate, then apply.
+- Hash ledger: idempotent re-runs, corrected-transcript handling, catch-up for missed days.
+- Validator for IDs, rollups, columns, stale/overdue/high-risk, side vs owner org.
+- Client safety by construction: client-pack filter plus leak test with planted rows.
+- Dashboard and PPT are script-only (zero model tokens); attention rules run in the browser.
+- Frozen formats with decisions logged, and a guardrails file (evidence-based "Done", "To confirm" instead of invented status).
+
+### 3.2 VE-specific content that must become configuration or be removed
+
+| Item in VE project | Generic treatment |
+|---|---|
+| `EPAM` / `VE` side values, `ownerOrg` name lists in `ingest-thresholds.json` | `orgs` and `people` in project config; side = org id, with the client org name set in setup. |
+| `engagementStart = 2026-10-12`, `totalWeeks = 8` | `calendar` block in config, collected in setup or derived from the SoW/plan. |
+| Pilot 1/2/3 tracks, `T1..T4`, `progress-tracks.md` | Generic `tracks` (optional, DM-defined). |
+| Evening pilot sessions, `config/ingest-sessions.json` | Already generic; keep as `streams` in config. |
+| Guardrail lines on Graphify, QA integration, "V1 production-ready" | Move to a per-project `claims-to-avoid` list in config; default list is empty. |
+| VE report headings, "Dependency on VE (Go to Green)", 3 RAG tiles, 2 columns | Report template from config. Default template keeps today's layout with the client name substituted. |
+| `/publish weekly` is "the VitalEdge Friday status" | `/dl-publish weekly`; client name, weekday and window come from config. |
+| `.cursor/*` locations and Cursor command syntax | Core lives outside any tool folder; adapters generate tool-specific files. |
+| Windows `.cmd`/`.ps1` launchers | Replace with cross-platform Python commands (`dl serve`, `dl build`). |
+| Teams notifier (off) | Out of v1; `archive/pre-d4-teams` not carried over. |
+| Hard-coded names (`pilot2-evening`, `VitalEdge QA`) inside scripts | Audit in Phase 1 (see 9.1). |
+| Plan versioning noise (v2 to v6.4, retired artefacts, `archive/` of old setup) | Not carried over. Product docs are written fresh. |
+
+## 4. Architecture
+
+```text
+delivery-lens/                      (one repo, the product)
+  core/
+    AGENTS.md                       tool-neutral operating instructions (the "brain")
+    skills/                         neutral skill text + step files
+      setup/  ingest/  publish-weekly/  publish-dashboard/  digest/
+    guardrails.md                   always-on invariants (parameterised)
+    templates/                      default WBS, actions, RAID, report, dashboard, PPT
+    schemas/                        canonical field definitions + config schema
+    scripts/                        dl CLI (Python): ledger, stage, validate, archive,
+                                    map, build_dashboard, client_pack, fill_pptx, digest
+    examples/                       sanitised sample project (regression fixture)
+  adapters/
+    claude-plugin/                  .claude-plugin/, skills/, commands/, agents/, hooks/
+    cursor/                         .cursor/rules, commands, skills
+    ghcp/                           .github/copilot-instructions.md, prompts/, agents/
+  build/                            script that generates adapters from core
+  docs/                             DM guide, setup guide, format-mapping guide
+  tests/
+```
+
+**Principle:** the core is the single source of truth. Adapters are generated, never edited by hand, so a fix lands in all three tools.
+
+### 4.1 Per-project workspace (created by `/dl-setup`)
+
+```text
+<project-workspace>/
+  delivery-lens.config.json         project, orgs, people, calendar, streams, formats, thresholds
+  inbox/<stream>/YYYY-MM-DD.md
+  plan/
+    wbs-baseline.md  wbs-working.md  formats/   (mapping files, custom templates)
+  logs/  actions.md  raid.md  unconfirmed.md  ingest-ledger.jsonl  views/
+  reports/daily/  reports/weekly/
+  dashboard/                         local only, never synced
+  archive/
+```
+
+The adapter files (rules, commands) are installed alongside, so the workspace stays self-describing.
+
+### 4.2 Config (`delivery-lens.config.json`)
+
+JSON keeps scripts stdlib-only. YAML would need PyYAML (open decision D-5).
+
+Blocks: `project` (name, client, DM); `orgs` (internal org id, client org id, display names); `people` (name, org, role); `calendar` (start date, total weeks, working days, report weekday); `streams` (id, label, path template); `tracks` (optional); `thresholds` (stale days, high-risk product, freshness, token caps); `formats` (see section 5); `claimsToAvoid`; `reportWindow`; `paths`.
+
+## 5. Canonical schema and format mapping (G10)
+
+The default formats from the VE project define the **canonical fields**. A DM's own format is supported by a mapping, not by teaching every script their layout.
+
+- **Canonical objects:** WorkItem (13 columns today), Action, RaidItem (type R/A/I/DEP/DEC, P, I, audience, side), Decision, Change, ReportSection.
+- **Mapping file** (`plan/formats/wbs.mapping.json` and similar): `their column -> canonical field`, value maps for status, date format, and plan-week syntax.
+- **`dl map` command:** reads the DM's sample file and proposes the mapping; DM confirms. Unmapped required fields are listed, never guessed.
+- **Read and write through the mapping.** Scripts parse into canonical objects and render back, so the DM's file keeps their layout and column order.
+- **Reports:** the DM supplies a Markdown skeleton and/or PPT template. The mapping gives section names and the PPT shape ids. Default is the VE template with the client name substituted.
+- **Fallback:** no mapping means the default formats are used as-is.
+
+**Risk:** this is the largest piece of new engineering. Scope for v1 is tabular Markdown, CSV and XLSX for the WBS and logs, and Markdown plus PPTX for reports. Anything else is flagged as unsupported.
+
+## 6. Setup flow (`/dl-setup`) (G6)
+
+1. **Interview:** project and client names, orgs, people and which org each belongs to, meeting streams, calendar and cadence, report weekday, whether a client-facing report is sent, claims to avoid.
+2. **Formats:** "Do you already have a WBS, status report or PPT template?" If yes, `dl map` builds mappings. If no, defaults.
+3. **Seed the WBS (optional, any one of):**
+   - SoW or contract text
+   - Quarterly or milestone plan (document, Excel or pasted)
+   - An existing WBS file
+   
+   The agent proposes a **baseline WBS** (workstreams, work items, plan weeks, owners where stated). The DM reviews and edits. On approval, it is written to `wbs-baseline.md` and copied to `wbs-working.md` with every item `Not started`. Nothing is invented: unknown owners and dates are `—`/`To confirm`.
+4. **Scaffold:** folders, config, mapping files, adapter files for the current tool.
+5. **Dry run:** optionally ingest one sample transcript in dry-run mode so the DM sees a diff before relying on it.
+
+From here the daily loop updates the working WBS against the baseline, as in the VE project.
+
+## 7. Commands
+
+Namespaced `dl-*`, plus tool-specific spellings in each adapter.
+
+| Command | Behaviour | Source in VE project |
+|---|---|---|
+| `/dl-setup` | Guided onboarding (section 6) | New |
+| `/dl-ingest DATE [--stream S] [--dry-run] [--catch-up]` | Stage, extract once, actions/RAID, WBS, validate, diff gate, apply, ledger | `daily-ingest` |
+| `/dl-publish weekly` | Client-safe weekly report (MD), then PPT script | `publish-report` |
+| `/dl-publish dashboard` | Script-only HTML and dated snapshot | `dashboard-publish` |
+| `/dl-digest today\|week` | Action digests from the logs (script views plus a short model summary if asked) | `logs/views` (today, week) |
+| `/dl-check` | Validator, pre-flight warnings, unprocessed days | `validate_ingest`, `preflight` |
+
+## 8. Platform adapters
+
+| Capability | Claude Code | Cursor | GitHub Copilot |
+|---|---|---|---|
+| Always-on guardrails | `CLAUDE.md` in workspace (from `AGENTS.md`) | `.cursor/rules/*.mdc` (`alwaysApply`) | `.github/copilot-instructions.md` |
+| Skills with step files | Plugin `skills/` | `.cursor/skills/` | Custom agent instructions + files read on demand |
+| Slash commands | Plugin `commands/` | `.cursor/commands/` | `.github/prompts/*.prompt.md` |
+| Subagent for extract-once | Plugin `agents/` (native) | Subagent or fresh chat | Custom agent or fresh chat; **to verify** |
+| Hooks | Plugin `hooks/` (not needed in v1) | `hooks.json` (not needed in v1) | Not available or limited; not needed |
+| Distribution | Internal plugin marketplace or Git repo | Repo template or copy | Repo template or copy |
+
+**Rule:** the process works with no hooks and no native subagents. Where a tool lacks a subagent, the skill instructs "run extract in a fresh chat" (as the VE project allows today). GHCP details must be checked against current docs before Phase 5.
+
+## 9. Scripts: reuse and change
+
+| VE script | Generic work |
+|---|---|
+| `maestro_common.py` | Split into `config`, `canonical`, `mapping`; remove VE constants. |
+| `ingest_ledger.py`, `ingest_stage.py`, `active_rows.py` | Read streams from config; read/write rows through the mapping. |
+| `validate_ingest.py`, `wbs_change_owners.py` | Org/people from config; thresholds from config; column names from the mapping. |
+| `archive_closed.py` | Mostly unchanged; paths from config. |
+| `build_dashboard.py` | Parsing contract kept; calendar from config; template stays default; add mapping input. |
+| `publish_support.py` (client-pack, check-report, preflight) | Keep the filter and leak test; replace VE heading names with the report template config. |
+| `fill_weekly_pptx.py` | Make the tile and column shape ids configurable; keep the fit estimate. |
+| `transcript_observability.py` | Keep as optional token-gate tooling. |
+| Tests (`test_ingest_flow`, `test_publish_safety`) | Rebuild on the sanitised fixture; add mapping tests and adapter smoke tests. |
+| `*.ps1`, `*.cmd` | Replace with `dl serve` and `dl build`. |
+
+### 9.1 Known audit items
+
+- Grep every script for VE names, `pilot`, `Graphify`, `T1..T4`, fixed years and `2026`.
+- Confirm which scripts are stdlib-only; `python-pptx` should be imported only inside the PPT script.
+- Check `read` and `write` paths for hard-coded `01-plan/`, `.cursor/`, `inbox/loop`.
+
+## 10. Client safety (G11)
+
+- Config defines the client org and the owner-to-org map. Owners not in the map produce a validator warning (as today).
+- `audience` (`internal|client`, default `internal`) and `side` stay on actions, RAID and decisions only; no `audience` on WBS rows.
+- Weekly report comes only from `client-pack`. `check-report` scans the report and PPT for any `internal` row (IDs and 6-word matches).
+- Dashboard stays local-only; setup refuses or warns when the dashboard path is inside OneDrive, SharePoint, Dropbox or iCloud sync folders.
+- **Licence and NDA rule (D-8):** the tool may be used (a) on **client-provided AI licences**, or (b) on **EPAM licences only if an NDA between EPAM and the client is signed** and the client transcripts are stored within EPAM for delivery tracking. `/dl-setup` asks which applies and records it in the config (`dataPolicy.licenceBasis`: `client` | `epam-with-nda`, plus an NDA reference field). Setup stops if neither is confirmed. The DM guide states the rule.
+- Transcripts and client data never go into the plugin repo. The sample fixture is fully synthetic.
+- If a DM sends no client report, `client` rows can be switched off via config.
+
+## 11. Testing
+
+| Layer | Test |
+|---|---|
+| Core scripts | Unit tests on the sanitised fixture: ledger idempotency, corrected transcript, catch-up, validator rules, dashboard parse skips. |
+| Safety | Planted-row leak test (MD and PPT), sync-folder warning test. |
+| Mapping | Round-trip: custom WBS -> canonical -> same file, no lost columns. |
+| Agent behaviour | Scripted dry runs on 2–3 synthetic transcripts in each tool; compare ingest summary against expected facts (spot-check, not exact match). |
+| Adapters | Build output check (files present, links valid); smoke test in each tool. |
+| Regression | Sanitised VE sample produces the same dashboard and report structure as the VE project. |
+
+## 12. Phases
+
+| Phase | Deliverable | Exit criteria |
+|---|---|---|
+| **0. Review** | This plan, D-1 to D-9 answered (done), GitLab path, check D-8 against EPAM guidance | Sign-off; GitLab path known; no pilot on real client transcripts before D-8 is confirmed for that project |
+| **1. Extract and parameterise** | New repo; `core/scripts` with VE constants removed, config schema, sanitised fixture, `AGENTS.md` and neutral skills | VE-free grep is clean; existing tests green on the fixture |
+| **2. Claude plugin (daily path)** | `adapters/claude-plugin`; `/dl-setup` (defaults only), `/dl-ingest`, `/dl-digest`, `/dl-check` | New workspace from scratch to first saved ingest with diff gate |
+| **3. Publish** | `/dl-publish weekly` + PPT, `/dl-publish dashboard`, client-safety checks | Leak test green; dashboard has live data; works on the fixture |
+| **4. Formats and seeding** | `dl map`, mapping read/write, SoW/plan-seeded baseline in setup | Round-trip test on at least 2 sample custom formats; seeded WBS reviewed by DM |
+| **5. Cursor and GHCP adapters** | Generator in `build/`; both adapters | Same ingest and publish scenario passes in each tool |
+| **6. Pilot and docs** | 2–3 EPAM DMs on real projects; DM guide; feedback fixes | Pilots complete two Fridays; defects triaged |
+| **7. Release** | Internal distribution, versioning, change log | Installable from the internal channel |
+| **8. VE migration** | Re-point the VE project at the plugin | Same outputs as current workflow |
+
+Rough effort: 1–2 sessions for Phases 1, 2, 3 and 5 each, 2–3 for Phase 4 (the heavy one), and calendar time for pilots.
+
+## 13. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Format mapping grows without limit | Fixed v1 input types; unsupported formats flagged; mapping is explicit and reviewed. |
+| Three tools behave differently (subagents, tokens, command syntax) | Process works with no hooks or subagents; adapters generated from one core; smoke test per tool. |
+| SoW-seeded WBS is wrong or invented | Always a proposal; DM approves; unknowns left blank or `To confirm`. |
+| Client data leaks into the product repo | Synthetic fixture only; repo scan in CI for known client strings. |
+| Python not installable on some machines | Document the paste route for PPT; core steps need only stdlib. |
+| Generalised scripts regress VE behaviour | Sanitised VE sample as regression; VE project untouched until Phase 8. |
+| Overbuilding before real use | Pilot gate in Phase 6; the Phase 4 mapping can ship after a defaults-only pilot if needed. |
+
+## 14. Decisions D-1 to D-9 (all resolved 29 Nov 2026)
+
+| # | Question | Resolution |
+|---|----------|------------|
+| D-1 | Product name and repo location | **Delivery Lens**, on **EPAM GitLab**. Group/path still to be supplied; build locally in `delivery-lens/` until then. |
+| D-2 | Distribution inside EPAM | **Shared GitLab repo first**; revisit a marketplace or registry after the pilot. |
+| D-3 | Pilot DMs | **Just the author for now**, on Claude Code. Recruit 2–3 more (ideally one on Cursor and one on GHCP) once the Claude plugin works. |
+| D-4 | Default report/PPT template | **Neutral default**; the VE template becomes a sample under `examples/`. |
+| D-5 | Config format | **JSON** (stdlib only). |
+| D-6 | Transcript language and size | **English only**, with a documented size cap. |
+| D-7 | Bi-weekly / steering report | **Out of v1**; reuse two weekly reports. |
+| D-8 | AI tooling on client transcripts | **Policy rule (from the author):** use client-provided licences; or, if EPAM licences are used, an **NDA between EPAM and the client must be in place** and the client transcripts are **stored within EPAM for delivery tracking**. Not yet checked against formal EPAM security guidance; see section 10 and Phase 0 gate. |
+| D-9 | Script invocation | **Plain Python scripts** for v1; a pip package may follow. |
+
+**Still open:** the GitLab group/path for D-1, and the numeric transcript size cap for D-6 (set in Phase 1 from a test on a long transcript).
+
+## 15. Assumptions I made (correct me)
+
+- The generic product is a new repo; the VE folder stays as it is.
+- Plugin commands use the `dl-` prefix to avoid clashing with other tools.
+- Teams notification, Agile mode, connectors and multi-project workspaces are out of v1.
+- Mapping covers Markdown, CSV and XLSX inputs; Word and PDF inputs are used only for SoW/plan seeding.
+- The leak test and dashboard "not in a synced folder" rule carry over unchanged.
+- GHCP capabilities (custom agents, prompt files, subagents) are unverified and checked before Phase 5.

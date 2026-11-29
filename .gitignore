@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+# per-project workspaces never belong in the product repo
+.ingest-staging/
+dashboard/*.html
+dashboard/snapshots/

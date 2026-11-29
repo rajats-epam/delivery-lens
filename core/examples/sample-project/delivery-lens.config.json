@@ -1,0 +1,57 @@
+{
+  "project": {
+    "name": "Acme Retail Platform",
+    "client": "Acme",
+    "deliveryManager": "Alex Morgan"
+  },
+  "dataPolicy": {
+    "licenceBasis": "client",
+    "ndaReference": ""
+  },
+  "orgs": {
+    "internal": {
+      "id": "EPAM",
+      "name": "EPAM"
+    },
+    "client": {
+      "id": "ACME",
+      "name": "Acme"
+    }
+  },
+  "people": {
+    "EPAM": [
+      "Alex",
+      "Sam",
+      "Jo",
+      "Pat"
+    ],
+    "ACME": [
+      "Chris",
+      "Dana",
+      "Acme IT"
+    ]
+  },
+  "calendar": {
+    "engagementStart": "2026-10-12",
+    "totalWeeks": 8
+  },
+  "streams": {
+    "defaultStream": "main",
+    "catchUpOrder": [
+      "main"
+    ],
+    "streams": {
+      "main": {
+        "label": "Daily stand-up",
+        "pathTemplate": "inbox/main/{date}.md",
+        "reportSuffix": ""
+      }
+    }
+  },
+  "claimsToAvoid": [
+    {
+      "pattern": "\\bgo[- ]live\\b[^.\\n]*\\b(complete|done|achieved)\\b",
+      "message": "go-live described as complete"
+    }
+  ]
+}

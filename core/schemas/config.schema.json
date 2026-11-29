@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Delivery Lens workspace config (delivery-lens.config.json)",
+  "type": "object",
+  "required": [
+    "project",
+    "orgs",
+    "people",
+    "calendar",
+    "streams"
+  ],
+  "properties": {
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "client"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "client": {
+          "type": "string"
+        },
+        "deliveryManager": {
+          "type": "string"
+        }
+      }
+    },
+    "dataPolicy": {
+      "type": "object",
+      "description": "D-8: client licence, or EPAM licence with an NDA in place and transcripts stored within EPAM.",
+      "properties": {
+        "licenceBasis": {
+          "enum": [
+            "client",
+            "epam-with-nda"
+          ]
+        },
+        "ndaReference": {
+          "type": "string"
+        }
+      }
+    },
+    "orgs": {
+      "type": "object",
+      "required": [
+        "internal",
+        "client"
+      ],
+      "properties": {
+        "internal": {
+          "$ref": "#/$defs/org"
+        },
+        "client": {
+          "$ref": "#/$defs/org"
+        }
+      }
+    },
+    "people": {
+      "type": "object",
+      "description": "org id -> list of owner names used to derive Side",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "calendar": {
+      "type": "object",
+      "required": [
+        "engagementStart"
+      ],
+      "properties": {
+        "engagementStart": {
+          "type": "string",
+          "format": "date"
+        },
+        "totalWeeks": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "streams": {
+      "type": "object",
+      "required": [
+        "defaultStream",
+        "streams"
+      ],
+      "properties": {
+        "defaultStream": {
+          "type": "string"
+        },
+        "catchUpOrder": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "streams": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "pathTemplate"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "pathTemplate": {
+                "type": "string",
+                "pattern": "\\\\{date\\\\}"
+              },
+              "reportSuffix": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object"
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "report": {
+      "type": "object",
+      "properties": {
+        "fileSuffix": {
+          "type": "string"
+        },
+        "dependencySectionTitle": {
+          "type": "string"
+        }
+      }
+    },
+    "claimsToAvoid": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pattern"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "org": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
