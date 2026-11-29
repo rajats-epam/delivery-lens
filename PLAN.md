@@ -8,6 +8,19 @@
 
 ---
 
+## Implementation status
+
+**Phase 1 done (29 Nov 2026).** `core/` holds the config-driven scripts, neutral skills, `AGENTS.md`, default templates, config schema and a synthetic sample project. All three test suites pass (`./run_tests.sh`): ingest flow, publish safety (planted-row leak test) and a core-clean grep for source-project terms. Deviations from the plan above:
+
+- `transcript_observability.py` not carried over (Cursor-specific token logging; the ledger token gate stays).
+- `reportWeekday` left out of the config: the status week is Monday to Friday and the report date is that Friday. Make it configurable if a DM needs another day.
+- The `--session` flag is now `--stream` (`--session` still works as an alias); config key `streams`; default stream id `main`.
+- `ledger backfill` now takes `--through DATE` so a project can be adopted mid-stream.
+- Transcript size cap: `limits.maxTranscriptWords` = 12,000, **warning only** (the author's transcripts run 30 to 60 minutes, roughly 4,000 to 9,000 words). Revisit after a real long-transcript run.
+- No neutral PPT template yet (`python-pptx` 1.0.2 now installed for the user; template to be built in Phase 3); the PPT leak test skips until `core/templates/template.pptx` exists. Due in Phase 3.
+- Added `check_config.py`, which enforces the D-8 licence rule (`dataPolicy.licenceBasis`).
+- Verified on Python 3.9; scripts need 3.9 or newer.
+
 ## 1. Goal
 
 Turn the VE project into a product that any EPAM delivery manager can install in Claude Code, Cursor or GitHub Copilot. From daily meeting transcripts it keeps a working WBS, actions, RAID, a weekly client status (Markdown and PPT), an internal HTML dashboard and daily/weekly action digests.
@@ -240,7 +253,7 @@ Rough effort: 1–2 sessions for Phases 1, 2, 3 and 5 each, 2–3 for Phase 4 (t
 | D-5 | Config format | **JSON** (stdlib only). |
 | D-6 | Transcript language and size | **English only**, with a documented size cap. |
 | D-7 | Bi-weekly / steering report | **Out of v1**; reuse two weekly reports. |
-| D-8 | AI tooling on client transcripts | **Policy rule (from the author):** use client-provided licences; or, if EPAM licences are used, an **NDA between EPAM and the client must be in place** and the client transcripts are **stored within EPAM for delivery tracking**. Not yet checked against formal EPAM security guidance; see section 10 and Phase 0 gate. |
+| D-8 | AI tooling on client transcripts | **Policy rule (from the author):** use client-provided licences; or, if EPAM licences are used, an **NDA between EPAM and the client must be in place** and the client transcripts are **stored within EPAM for delivery tracking**. The author's working rule, with no EPAM policy source yet; the DM guide labels it as such. Still to be checked with EPAM security before any pilot on real client transcripts (section 10, Phase 0 gate). |
 | D-9 | Script invocation | **Plain Python scripts** for v1; a pip package may follow. |
 
 **Still open:** the GitLab group/path for D-1, and the numeric transcript size cap for D-6 (set in Phase 1 from a test on a long transcript).

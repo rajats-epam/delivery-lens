@@ -63,7 +63,7 @@ DEFAULT_CONFIG: dict = {
         "fileSuffix": "weekly-status",
         "dependencySectionTitle": "Dependency on {client} (Go to Green)",
     },
-    "limits": {"maxTranscriptWords": 15000},
+    "limits": {"maxTranscriptWords": 12000},
     "claimsToAvoid": [],
 }
 
