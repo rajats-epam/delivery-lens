@@ -261,7 +261,7 @@ Rough effort: 1–2 sessions for Phases 1, 2, 3 and 5 each, 2–3 for Phase 4 (t
 
 | # | Question | Resolution |
 |---|----------|------------|
-| D-1 | Product name and repo location | **Delivery Lens**, on **EPAM GitLab**. Group/path still to be supplied; build locally in `delivery-lens/` until then. |
+| D-1 | Product name and repo location | **Delivery Lens**. Development repo: private GitHub repo `github.com/rajats-epam/delivery-lens` (changed 29 Nov 2026 from EPAM GitLab). Move or mirror to EPAM GitLab before sharing with other DMs; GitLab path still to be supplied. No client data may go in the repo. |
 | D-2 | Distribution inside EPAM | **Shared GitLab repo first**; revisit a marketplace or registry after the pilot. |
 | D-3 | Pilot DMs | **Just the author for now**, on Claude Code. Recruit 2–3 more (ideally one on Cursor and one on GHCP) once the Claude plugin works. |
 | D-4 | Default report/PPT template | **Neutral default**; the VE template becomes a sample under `examples/`. |
@@ -271,7 +271,7 @@ Rough effort: 1–2 sessions for Phases 1, 2, 3 and 5 each, 2–3 for Phase 4 (t
 | D-8 | AI tooling on client transcripts | **Policy rule (from the author):** use client-provided licences; or, if EPAM licences are used, an **NDA between EPAM and the client must be in place** and the client transcripts are **stored within EPAM for delivery tracking**. The author's working rule, with no EPAM policy source yet; the DM guide labels it as such. Still to be checked with EPAM security before any pilot on real client transcripts (section 10, Phase 0 gate). |
 | D-9 | Script invocation | **Plain Python scripts** for v1; a pip package may follow. |
 
-**Still open:** the GitLab group/path for D-1, and the numeric transcript size cap for D-6 (set in Phase 1 from a test on a long transcript).
+**Still open:** the repo must be created on GitHub and the first push made (no `gh` CLI on this machine); the EPAM GitLab path for the later move.
 
 ## 15. Assumptions I made (correct me)
 
