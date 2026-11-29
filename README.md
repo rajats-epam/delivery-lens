@@ -2,7 +2,15 @@
 
 Turns daily meeting transcripts into a working WBS, actions and RAID, a client-safe weekly status (Markdown and PPT), and an internal HTML dashboard. Built for EPAM delivery managers; works with Claude Code, Cursor and GitHub Copilot.
 
-**Status: Phase 1 (extract and parameterise).** The core scripts, templates and neutral skills exist and pass their tests. The tool adapters and `/dl-setup` come in later phases. See `PLAN.md`.
+**Status: Phase 2.** Core scripts, neutral skills and the Claude Code plugin exist and pass their tests; the plugin has not yet had a live interactive run. Cursor and Copilot adapters come later. See `PLAN.md`.
+
+## Install (Claude Code)
+
+```
+/plugin install delivery-lens --marketplace rajats-epam/delivery-lens
+```
+
+(Private repo: the installing user needs GitHub access.) For local development: `claude --plugin-dir adapters/claude-plugin`, then `/reload-plugins` after edits. Start with `/delivery-lens:setup` in an empty project folder. Regenerate the plugin after changing `core/` with `python3 build/build_adapters.py`.
 
 ## Layout
 
@@ -14,7 +22,8 @@ Turns daily meeting transcripts into a working WBS, actions and RAID, a client-s
 | `core/templates/` | Default report, WBS and dashboard templates; starter logs under `workspace/` |
 | `core/schemas/` | Config schema |
 | `core/examples/sample-project/` | Synthetic sample project (the regression fixture) |
-| `adapters/` | Per-tool adapters (later phases) |
+| `adapters/claude-plugin/` | Generated Claude Code plugin (do not edit by hand) |
+| `build/` | `build_adapters.py` generates the adapters from `core/` |
 | `tests/` | Test suites; run `./run_tests.sh` |
 
 ## Try it on the sample project
