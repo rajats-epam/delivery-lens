@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publish support. No model calls.
 
-  preflight --target weekly|dashboard [--as-of D]   unprocessed transcripts, missing days, stale evidence
+  preflight --target weekly|dashboard [--as-of D]   unprocessed meeting records, missing days, stale evidence
   client-pack [--as-of D]                           mechanical audience filter: ONLY client-safe inputs for the client report
   check-report REPORT [--pptx PPTX] [--as-of D]     heading lock, fit rules, leak check vs internal rows, claim words
 
@@ -454,7 +454,7 @@ def preflight(target: str, as_of: date) -> int:
     infos: list[str] = []
     pend = il.pending_dates()
     for st in pend:
-        warns.append(f"unprocessed transcript {st['date']} ({st['state']}) — run /dl-ingest {st['date']}")
+        warns.append(f"unprocessed meeting record {st['date']} ({st['state']}) — run /dl-ingest {st['date']}")
     rows, _ = mc.read_ledger()
     saves = sorted({str(r["date"]) for r in rows if r.get("mode") == "save"})
     last = saves[-1] if saves else None
@@ -463,11 +463,11 @@ def preflight(target: str, as_of: date) -> int:
         d = date.fromisoformat(last)
         gap = mc.business_days_between(d, as_of)
         if gap >= int(TH["dataFreshnessBusinessDays"]):
-            warns.append(f"stale evidence: last ingested transcript {last} is {gap} working days before {as_of}")
+            warns.append(f"stale evidence: last ingested meeting record {last} is {gap} working days before {as_of}")
         day = d + timedelta(days=1)
         while day <= as_of:
             if day.weekday() < 5 and day.isoformat() not in loop:
-                warns.append(f"no transcript file for working day {day.isoformat()} (holiday, or missing?)")
+                warns.append(f"no meeting record for working day {day.isoformat()} (holiday, or missing?)")
             day += timedelta(days=1)
     else:
         warns.append("ledger has no save entries")

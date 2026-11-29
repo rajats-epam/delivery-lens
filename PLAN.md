@@ -10,6 +10,14 @@
 
 ## Implementation status
 
+**Phase 2 done (29 Nov 2026), pending a live test.** Claude Code plugin generated at `adapters/claude-plugin/` (skills `setup`, `ingest`, `digest`, `check`, `publish-weekly`, `publish-dashboard`; subagent `extractor`; scripts and templates bundled), with a marketplace file at `.claude-plugin/marketplace.json`. `claude plugin validate` passes (only icon and licence warnings for directory submission). New scripts: `scaffold_workspace.py` (used by setup), `dl_digest.py`, `dl_check.py`, `build/build_adapters.py`. Section 4.3 changes are in: `sourceType` per stream, `extract-mode: inline|subagent`, per-type size caps (4,000 words notes / 12,000 raw, warn only), "meeting record" wording. Tests: `./run_tests.sh` (5 suites incl. adapter freshness). Deviations:
+
+- **Command names:** Claude Code namespaces plugin commands, so they are `/delivery-lens:ingest`, `:setup`, `:digest`, `:check`, `:publish-weekly`, `:publish-dashboard`. The `/dl-*` spellings stay in the core text and will be used by the Cursor and Copilot adapters.
+- **Always-on rules:** a plugin cannot inject `CLAUDE.md`, so `/delivery-lens:setup` writes `AGENTS.md` plus a `CLAUDE.md` containing `@AGENTS.md` into the workspace, and each skill points at the plugin's own `AGENTS.md`.
+- **Not yet done:** the plugin has not been run interactively in a live Claude Code session (the skills' behaviour is unverified until then); `raw-transcript` streams are reserved only; the report meta line "Last transcript ingested" and the dashboard key `lastTranscript` keep the old wording (they are locked by the report and dashboard formats).
+- **Install:** `claude --plugin-dir adapters/claude-plugin` for local tests; `/plugin marketplace add rajats-epam/delivery-lens` then `/plugin install delivery-lens@delivery-lens` once pushed (private repo needs GitHub access for the installing user).
+
+
 **Phase 1 done (29 Nov 2026).** `core/` holds the config-driven scripts, neutral skills, `AGENTS.md`, default templates, config schema and a synthetic sample project. All three test suites pass (`./run_tests.sh`): ingest flow, publish safety (planted-row leak test) and a core-clean grep for source-project terms. Deviations from the plan above:
 
 - `transcript_observability.py` not carried over (Cursor-specific token logging; the ledger token gate stays).

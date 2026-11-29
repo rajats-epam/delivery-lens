@@ -1,11 +1,12 @@
 ---
 name: ingest
-description: Daily meeting-transcript ingest for a Delivery Lens workspace. Use for /dl-ingest YYYY-MM-DD (optionally --stream NAME, --dry-run, or --catch-up), or when the user asks to process a transcript from the inbox. Extracts once, updates actions/RAID/unconfirmed and the working WBS through a staged diff review gate, validates, saves, and records the ledger.
+description: Daily meeting-record ingest for a Delivery Lens workspace. Use for /dl-ingest YYYY-MM-DD (optionally --stream NAME, --dry-run, or --catch-up), or when the user asks to process a meeting note from the inbox. Extracts once, updates actions/RAID/unconfirmed and the working WBS through a staged diff review gate, validates, saves, and records the ledger.
+argument-hint: "YYYY-MM-DD [--stream NAME] [--dry-run] [--catch-up]"
 ---
 
 # ingest (`/dl-ingest YYYY-MM-DD`)
 
-Orchestrator for the daily path. Always-on rules: the always-on guardrails (`AGENTS.md`).
+Orchestrator for the daily path. Always-on rules: `AGENTS.md` (check `dataPolicy.licenceBasis` first).
 
 **Streams** (config key `streams` in `delivery-lens.config.json`): each stream has a `pathTemplate` such as `inbox/main/{date}.md`. Without `--stream` the default stream is used. Pass `--stream NAME` on every ingest script step when using another stream.
 
@@ -33,7 +34,10 @@ Run commands from the workspace root (the folder with `delivery-lens.config.json
    - `changed` → corrected transcript: see "Corrected transcript" below.
    - Catch-up: `python {SCRIPTS}/ingest_ledger.py missing` lists `DATE`, session, state (oldest → newest).
 1. **Stage.** `python {SCRIPTS}/ingest_stage.py init DATE [--stream SESSION]` (add `--force` to reprocess an unchanged hash).
-2. **Extract** (the only step that reads the full transcript). Follow `steps/extract.md` with **date + stream**. Summary path under staging: `reports/daily/{STEM}-ingest-summary.md` where `STEM` is `DATE` or `DATE-<reportSuffix>` for non-default streams (≤60 lines). Do not paste the transcript into this chat.
+2. **Extract** (the only step that reads the full meeting record). `ingest_stage.py init` printed `extract-mode: inline|subagent` and the source type.
+   - `inline` (short record, below `extract.inlineBelowWords`): write the summary yourself in this chat, following `steps/extract.md`.
+   - `subagent`: delegate to {EXTRACTOR} with **date + stream**; it returns only the summary path and line count.
+   Summary path under staging: `reports/daily/{STEM}-ingest-summary.md` where `STEM` is `DATE` or `DATE-<reportSuffix>` for non-default streams (≤60 lines). Never paste the whole record into the chat.
 3. **actions-raid.** Follow `steps/actions-raid.md`: reads the summary + `python {SCRIPTS}/active_rows.py … --staging STAGE_KEY`.
 4. **wbs.** Follow `steps/wbs.md`; staged `reports/daily/{STEM}-wbs-changes.md`; then `python {SCRIPTS}/wbs_change_owners.py fill DATE [--stream SESSION]`.
 5. **Validate.** `python {SCRIPTS}/validate_ingest.py --staging STAGE_KEY --date DATE`. Fix every `ERROR` in the staged files and re-run.
@@ -45,9 +49,9 @@ Run commands from the workspace root (the folder with `delivery-lens.config.json
 
 ## Token discipline
 
-- Extract: reads the transcript once (8k–25k tokens). Summary ≤60 lines.
+- Extract: reads the meeting record once (about 3k–6k tokens for meeting notes; 8k–25k for long raw transcripts). Summary ≤60 lines.
 - Steps 3–4 read the summary and `python {SCRIPTS}/active_rows.py actions|raid|wbs|unconfirmed --staging DATE` (compact active rows, targets ≤40 actions, ≤30 WBS). Never open an entire living file to "see what is there". Edit specific rows with targeted replacements.
-- The transcript is re-read only for items listed under **Uncertainties** in the summary (use line refs).
+- The meeting record is re-read only for items listed under **Uncertainties** in the summary (use line refs).
 - Do not read archives. The validator and `next-ids` account for archived IDs.
 
 ## Corrected transcript (ledger state `changed`)

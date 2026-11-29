@@ -195,11 +195,11 @@ def append_entry(entry: dict) -> None:
 
 # ------------------------------------------------------------ backfill
 
-LEGACY_NOTE = "backfill: transcript ingested before the ledger existed; hash is of the file at backfill time"
+LEGACY_NOTE = "backfill: meeting record ingested before the ledger existed; hash is of the file at backfill time"
 
 
 def backfill(through: str) -> int:
-    """Mark transcripts dated <= through as already ingested (legacy), for adopting a project mid-stream."""
+    """Mark meeting records dated <= through as already ingested (legacy), for adopting a project mid-stream."""
     rows, _ = mc.read_ledger()
     done = {(r.get("date"), _session_key(r)) for r in rows if r.get("mode") == "save"}
     n = 0
@@ -224,7 +224,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("status")
     s.add_argument("date")
-    s.add_argument("--session", "--stream", default=None, help="transcript stream id (config: streams)")
+    s.add_argument("--session", "--stream", default=None, help="meeting-record stream id (config: streams)")
     m = sub.add_parser("missing")
     m.add_argument("--through")
     a = sub.add_parser("append")
@@ -237,7 +237,7 @@ def main() -> int:
     a.add_argument("--note")
     a.add_argument("--session", "--stream", default=None)
     bf = sub.add_parser("backfill")
-    bf.add_argument("--through", required=True, help="YYYY-MM-DD: mark transcripts up to this date as already ingested")
+    bf.add_argument("--through", required=True, help="YYYY-MM-DD: mark meeting records up to this date as already ingested")
     args = ap.parse_args()
 
     if args.cmd == "status":

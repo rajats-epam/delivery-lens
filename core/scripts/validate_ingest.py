@@ -249,7 +249,7 @@ def validate(as_of: date, ingest_date: str | None) -> tuple[Report, dict]:
             if r.get("Status") not in WBS_STATUS:
                 rep.err("wbs", f"{rid}: status {r.get('Status')!r} not in {sorted(WBS_STATUS)}")
             if r.get("Status") == "Done" and mc.is_no_value(r.get("Evidence")):
-                rep.err("wbs", f"{rid}: Done without Evidence (Done only with transcript evidence)")
+                rep.err("wbs", f"{rid}: Done without Evidence (Done only with evidence from the meeting record)")
             xy = mc.parse_x_of_y(r.get("x of y", ""))
             if r.get("Status") == "Done" and xy and xy[1] and xy[0] < xy[1]:
                 rep.warn("wbs", f"{rid}: Done but x of y is {r.get('x of y')}")
@@ -384,7 +384,7 @@ def validate(as_of: date, ingest_date: str | None) -> tuple[Report, dict]:
                     rep.warn("token-gate", f"{e['date']}: save ingest #{gate_n} missing token fields")
     pending = [st for st in il.pending_dates() if st["date"] != ingest_date]
     for st in pending:
-        rep.warn("ledger", f"{st['date']}: transcript {st['state']} (not ingested)")
+        rep.warn("ledger", f"{st['date']}: meeting record {st['state']} (not ingested)")
 
     # ---------------------------------------------------- dashboard parse skips (15.1a)
     payload, skips, _ = bd.collect(as_of)

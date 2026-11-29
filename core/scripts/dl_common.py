@@ -30,7 +30,12 @@ DEFAULT_CONFIG: dict = {
         "defaultStream": "main",
         "catchUpOrder": ["main"],
         "streams": {
-            "main": {"label": "Main stand-up", "pathTemplate": "inbox/main/{date}.md", "reportSuffix": ""}
+            "main": {
+                "label": "Main stand-up",
+                "pathTemplate": "inbox/main/{date}.md",
+                "reportSuffix": "",
+                "sourceType": "meeting-notes",
+            }
         },
     },
     "thresholds": {
@@ -63,7 +68,8 @@ DEFAULT_CONFIG: dict = {
         "fileSuffix": "weekly-status",
         "dependencySectionTitle": "Dependency on {client} (Go to Green)",
     },
-    "limits": {"maxTranscriptWords": 12000},
+    "limits": {"maxWordsMeetingNotes": 4000, "maxWordsRawTranscript": 12000},
+    "extract": {"inlineBelowWords": 3000},
     "claimsToAvoid": [],
 }
 
@@ -459,6 +465,24 @@ def load_ingest_sessions() -> dict:
     }
 
 
+SOURCE_TYPES = ("meeting-notes", "raw-transcript")
+
+
+def source_type(session: str | None = None) -> str:
+    sid = normalize_session(session)
+    return load_ingest_sessions()["sessions"][sid].get("sourceType") or "meeting-notes"
+
+
+def word_cap(session: str | None = None) -> int:
+    lim = cfg()["limits"]
+    return int(lim["maxWordsRawTranscript"] if source_type(session) == "raw-transcript" else lim["maxWordsMeetingNotes"])
+
+
+def extract_mode(words: int) -> str:
+    """'inline' (main agent writes the summary) for short records, else 'subagent' (fresh context)."""
+    return "inline" if words < int(cfg()["extract"]["inlineBelowWords"]) else "subagent"
+
+
 def default_session() -> str:
     return load_ingest_sessions()["defaultSession"]
 
@@ -468,7 +492,7 @@ def normalize_session(session: str | None) -> str:
     sid = (session or c.get("defaultSession") or "").strip()
     if sid not in c.get("sessions", {}):
         known = ", ".join(sorted(c.get("sessions", {})))
-        raise ValueError(f"unknown transcript stream {sid!r} (known: {known})")
+        raise ValueError(f"unknown meeting-record stream {sid!r} (known: {known})")
     return sid
 
 
@@ -505,7 +529,7 @@ def wbs_changes_report_rel(meeting_date: str, session: str | None = None) -> str
 
 
 def list_transcript_slots() -> list[tuple[str, str]]:
-    """(meeting_date, stream_id) for every on-disk transcript file, sorted."""
+    """(meeting_date, stream_id) for every on-disk meeting-record file, sorted."""
     c = load_ingest_sessions()
     out: list[tuple[str, str]] = []
     for sid, meta in sorted(c.get("sessions", {}).items()):
@@ -525,5 +549,5 @@ def list_transcript_slots() -> list[tuple[str, str]]:
 
 
 def transcript_dates() -> list[str]:
-    """Distinct meeting dates that have a transcript in any stream."""
+    """Distinct meeting dates that have a meeting record in any stream."""
     return sorted({d for d, _ in list_transcript_slots()})

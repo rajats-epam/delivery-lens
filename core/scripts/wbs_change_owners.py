@@ -277,7 +277,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["fill", "check"])
     ap.add_argument("date", help="meeting date YYYY-MM-DD")
-    ap.add_argument("--session", "--stream", default=None, help="transcript stream id (config: streams)")
+    ap.add_argument("--session", "--stream", default=None, help="meeting-record stream id (config: streams)")
     ap.add_argument("--live", action="store_true", help="use live files instead of .ingest-staging/DATE")
     args = ap.parse_args()
     stage_key = mc.staging_id(args.date, args.session)

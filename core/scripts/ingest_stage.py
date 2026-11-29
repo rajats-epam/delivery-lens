@@ -61,7 +61,7 @@ def cmd_init(meeting_date: str, force: bool, session: str | None) -> int:
     stage_key = resolve_stage_key(meeting_date, session)
     st = il.date_state(meeting_date, session=session)
     if st["state"] == "no-transcript":
-        print(f"error: {st.get('sourceFile', 'transcript')} not found", file=sys.stderr)
+        print(f"error: {st.get('sourceFile', 'meeting record')} not found", file=sys.stderr)
         return 1
     if st["state"] == "unchanged" and not force:
         label = st.get("session", mc.default_session())
@@ -69,9 +69,11 @@ def cmd_init(meeting_date: str, force: bool, session: str | None) -> int:
         return 2
     src = mc.ingest_transcript_path(meeting_date, session)
     words = len(src.read_text(encoding="utf-8", errors="replace").split())
-    cap = int(mc.cfg()["limits"]["maxTranscriptWords"])
+    cap = mc.word_cap(session)
+    stype = mc.source_type(session)
     if words > cap:
-        print(f"WARN  transcript has {words} words (cap {cap}, limits.maxTranscriptWords). Split it by topic or day, or raise the cap knowingly: extraction quality and cost degrade on very long files.")
+        print(f"WARN  {stype} has {words} words (cap {cap}, config limits). Very long records are often several days merged: split by day, or raise the cap knowingly. Extraction quality and cost degrade on long files.")
+    print(f"extract-mode: {mc.extract_mode(words)} ({words} words, {stype})")
     base = stage_dir(stage_key)
     if base.exists():
         shutil.rmtree(base)
@@ -212,7 +214,7 @@ def cmd_apply(
     paths = rels + [mc.path_rel("ledger")]
     subprocess.run(["git", "add", "--", *paths], cwd=str(ROOT), check=False)
     sid = mc.normalize_session(session)
-    subj = f"ingest: {meeting_date} transcript" if sid == mc.default_session() else f"ingest: {meeting_date} {sid} transcript"
+    subj = f"ingest: {meeting_date} meeting record" if sid == mc.default_session() else f"ingest: {meeting_date} {sid} meeting record"
     r = subprocess.run(
         ["git", "commit", "-m", subj, "--", *paths],
         cwd=str(ROOT), capture_output=True, text=True,
@@ -231,7 +233,7 @@ def add_session_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--session", "--stream",
         default=None,
-        help="transcript stream id (default: streams.defaultStream in the workspace config)",
+        help="meeting-record stream id (default: streams.defaultStream in the workspace config)",
     )
 
 

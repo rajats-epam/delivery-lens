@@ -45,9 +45,14 @@ def check(cfg: dict) -> tuple[list[str], list[str]]:
     for sid, meta in sdefs.items():
         if "{date}" not in meta.get("pathTemplate", ""):
             errs.append(f"streams.{sid}.pathTemplate must contain {{date}}")
+        st = meta.get("sourceType", "meeting-notes")
+        if st not in mc.SOURCE_TYPES:
+            errs.append(f"streams.{sid}.sourceType must be one of {list(mc.SOURCE_TYPES)}")
+        elif st == "raw-transcript":
+            warns.append(f"streams.{sid}.sourceType is raw-transcript: reserved, extract rules for raw transcripts are not built in v1")
     policy = (cfg.get("dataPolicy") or {}).get("licenceBasis", "")
     if policy not in LICENCE_BASES:
-        errs.append("dataPolicy.licenceBasis must be 'client' or 'epam-with-nda' (confirm the licence/NDA basis before ingesting transcripts)")
+        errs.append("dataPolicy.licenceBasis must be 'client' or 'epam-with-nda' (confirm the licence/NDA basis before ingesting meeting records)")
     elif policy == "epam-with-nda" and not (cfg["dataPolicy"].get("ndaReference") or "").strip():
         warns.append("dataPolicy.ndaReference is empty (record the NDA reference for epam-with-nda)")
     for i, item in enumerate(cfg.get("claimsToAvoid") or []):

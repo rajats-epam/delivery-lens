@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Working Dashboard (internal)</title>
+<style>
+:root{--blue:#4A8FE0;--indigo:#5B6FE8;--dark:#334155;--ink:#1A1A1A;--grey:#45505E;--green:#2E9E6B;--amber:#F5A623;--red:#D64545;--greyb:#C9D0DB;--purple:#8B5CF6;
+--lgreen:#E6F4EC;--lamber:#FEF3DC;--lred:#FBE9E9;--lblue:#EEF4FD;--lpur:#F1ECFD;--pale:#F5F7FC;--border:#E1E7F2;--cb:#CFE2FA}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.35}
+.wrap{max-width:1360px;margin:0 auto;padding:0 20px 40px}
+header{padding:16px 0 6px}
+.kicker{letter-spacing:.26em;font-size:11px;color:var(--grey);text-transform:uppercase}
+h1{font-size:24px;margin:4px 0}
+.sub{color:var(--grey)}
+.banner{background:var(--lamber);border:1px solid var(--amber);padding:6px 10px;margin:8px 0;font-weight:700;color:#8A5A00;font-size:12px}
+.internal-tag{display:inline-block;background:var(--dark);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;margin-left:8px;vertical-align:middle}
+.bar-f{position:sticky;top:0;z-index:6;background:#fff;border-bottom:1px solid var(--border);padding:8px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.bar-f label{font-size:12px;font-weight:700;color:var(--grey)}
+select{font:inherit;padding:4px 6px;border:1px solid var(--border);background:#fff}
+.bar-f a{font-size:12px;font-weight:700;color:var(--grey);text-decoration:none;margin-left:6px}
+.bar-f a:hover{color:var(--blue)}
+.bar-f button{font:inherit;font-size:12px;border:1px solid var(--border);background:var(--pale);padding:4px 10px;cursor:pointer}
+section{margin:22px 0}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--border);padding:10px 12px}
+.kpi .l{font-size:11px;font-weight:700;color:var(--grey);text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font-size:26px;font-weight:700;margin:2px 0}
+.kpi .d{font-size:12px;color:var(--grey)}
+.kpi.warn .v{color:var(--red)}
+.up{color:var(--green)}.dn{color:var(--red)}
+.attn{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.ag{border:1px solid var(--border)}
+.ag .h{display:flex;justify-content:space-between;padding:8px 10px;font-weight:700;color:#fff}
+.ag.r .h{background:var(--red)}.ag.a .h{background:var(--amber);color:var(--ink)}.ag.p .h{background:var(--purple)}.ag.b .h{background:var(--blue)}
+.ag ul{list-style:none;margin:0;padding:6px 10px}
+.ag li{padding:5px 0;border-bottom:1px solid var(--pale);font-size:13px}
+.ag li:last-child{border:0}
+.ag .none{color:var(--grey);padding:8px 10px;font-size:13px}
+.id{font-weight:700;color:var(--dark);margin-right:6px}
+.m{color:var(--grey);font-size:12px}
+table{border-collapse:collapse;width:100%}
+th{background:var(--dark);color:#fff;text-align:left;padding:7px 8px;font-size:11px;letter-spacing:.05em;white-space:nowrap}
+td{border:1px solid var(--border);padding:6px 8px;vertical-align:top}
+tr.grp td{background:var(--pale);font-weight:700;color:var(--dark)}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.s-done{background:var(--lgreen);color:var(--green)}.s-prog{background:var(--lamber);color:#8A5A00}
+.s-block{background:var(--lred);color:var(--red)}.s-plan{background:var(--pale);color:var(--grey);border:1px solid var(--border)}
+.s-conf{background:var(--lpur);color:var(--purple)}
+.flag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;margin:0 3px 2px 0;background:var(--lred);color:var(--red)}
+.flag.w{background:var(--lamber);color:#8A5A00}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.col{border:1px solid var(--border);min-height:90px}
+.col .h{font-weight:700;padding:7px 10px;color:#fff;background:var(--dark);display:flex;justify-content:space-between}
+.col.od .h{background:var(--red)}.col.td .h{background:var(--amber);color:var(--ink)}.col.tw .h{background:var(--blue)}
+.ac{padding:8px 10px;border-bottom:1px solid var(--pale);font-size:13px}
+.ac:last-child{border:0}
+.side{font-size:10.5px;font-weight:700;padding:1px 6px;margin-right:4px;color:#fff}
+.side.internal{background:var(--indigo)}.side.client{background:var(--purple)}
+.two{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.grid{display:grid;grid-template-columns:24px repeat(3,1fr);grid-template-rows:repeat(3,70px) 22px;gap:3px}
+.cell{border:1px solid var(--border);padding:3px;font-size:11px;display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start}
+.cell.lo{background:var(--lgreen)}.cell.md{background:var(--lamber)}.cell.hi{background:var(--lred)}
+.cell .id{margin:0;background:#fff;border:1px solid var(--border);padding:0 4px;font-size:11px}
+.ax{font-size:11px;color:var(--grey);display:flex;align-items:center;justify-content:center}
+.gantt{overflow-x:auto}
+.gin{min-width:880px;position:relative;--lw:220px}
+.gr{display:grid;grid-template-columns:var(--lw) 1fr;align-items:center;border-bottom:1px solid var(--pale);min-height:26px}
+.gr .lab{font-size:12px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt{position:relative;height:26px}
+.gb{position:absolute;top:5px;height:16px}
+.gb.done{background:var(--green)}.gb.prog{background:var(--amber)}.gb.plan{background:var(--greyb)}.gb.block{background:var(--red)}.gb.conf{background:var(--purple);opacity:.6}
+.base{position:absolute;top:2px;height:22px;border-left:2px solid var(--dark)}
+.wkh{display:grid;grid-template-columns:var(--lw) 1fr}
+.wkh .w{display:grid;grid-template-columns:repeat(var(--n),1fr)}
+.wkh .w div{font-size:10.5px;text-align:center;background:var(--pale);border:1px solid var(--border);margin-right:1px;padding:2px 0}
+.wkh .w div.cur{background:var(--dark);color:#fff}
+.today{position:absolute;top:0;bottom:0;border-left:2px dashed var(--red);pointer-events:none}
+.leg{font-size:11px;color:var(--grey);margin:6px 0}
+.leg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px}
+.chg li{margin:4px 0}
+.foot{margin-top:26px;border-top:1px solid var(--border);padding-top:8px;font-size:12px;color:var(--grey);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.empty{color:var(--grey);padding:8px}
+@media (max-width:900px){.cols{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media print{.bar-f{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Weekly working view</div>
+  <h1><span id="title"></span><span class="internal-tag">INTERNAL – DO NOT SHARE WITH CLIENT</span></h1>
+  <div class="sub" id="sub"></div>
+  <div class="banner hidden" id="sample" style="display:none">SAMPLE DATA – illustrative only. Replace the JSON block with real data.</div>
+  <div class="banner" id="stale" style="display:none"></div>
+</header>
+<div class="bar-f" id="filters"></div>
+<main id="main"></main>
+<div class="foot"><span id="asof"></span><span>Computed in the browser from the data block; no model tokens needed to refresh.</span></div>
+</div>
+
+<script id="dashboard-data" type="application/json">
+/*DATA_START*/
+{
+  "meta": {
+    "title": "Sample Project – Weekly Check",
+    "engagementStart": "2026-10-12",
+    "totalWeeks": 8,
+    "asOf": "2026-11-19",
+    "lastTranscript": "2026-11-18",
+    "unprocessedDays": [
+      "2026-11-19"
+    ],
+    "staleAfterBusinessDays": 5,
+    "clientWaitingAfterBusinessDays": 5,
+    "highRiskMinProduct": 6,
+    "dataFreshnessBusinessDays": 2,
+    "internalSide": "EPAM",
+    "clientSide": "ACME",
+    "clientName": "Acme",
+    "sample": true
+  },
+  "previous": {
+    "wbsDone": 1,
+    "actionsOpen": 4,
+    "actionsOverdue": 0,
+    "raidOpen": 4,
+    "highRisks": 1
+  },
+  "wbs": [
+    {
+      "id": "WS1.1",
+      "item": "Set up environments",
+      "ws": "Foundation",
+      "owner": "Alex",
+      "baseFrom": 1,
+      "baseTo": 2,
+      "start": "2026-10-12",
+      "end": "2026-10-23",
+      "status": "Done",
+      "done": 1,
+      "total": 1,
+      "updated": "2026-10-23"
+    },
+    {
+      "id": "WS2.1",
+      "item": "Build integration service",
+      "ws": "Build",
+      "owner": "Sam",
+      "baseFrom": 3,
+      "baseTo": 5,
+      "start": "2026-10-26",
+      "end": "2026-11-20",
+      "status": "In progress",
+      "done": 2,
+      "total": 4,
+      "updated": "2026-11-17"
+    },
+    {
+      "id": "WS2.2",
+      "item": "Data migration scripts",
+      "ws": "Build",
+      "owner": "Jo",
+      "baseFrom": 4,
+      "baseTo": 5,
+      "start": "2026-11-02",
+      "end": "2026-11-27",
+      "status": "To confirm",
+      "done": 0,
+      "total": 2,
+      "updated": "2026-11-10"
+    },
+    {
+      "id": "WS3.1",
+      "item": "User acceptance testing",
+      "ws": "Test",
+      "owner": "Pat",
+      "baseFrom": 6,
+      "baseTo": 7,
+      "start": "2026-11-23",
+      "end": "2026-12-04",
+      "status": "Not started",
+      "done": 0,
+      "total": 1,
+      "updated": "2026-11-12"
+    }
+  ],
+  "actions": [
+    {
+      "id": "ACT-001",
+      "action": "Share test data set",
+      "owner": "Chris",
+      "side": "ACME",
+      "due": "2026-11-17",
+      "status": "Open",
+      "wbs": "WS2.2"
+    },
+    {
+      "id": "ACT-002",
+      "action": "Confirm UAT participants",
+      "owner": "Pat",
+      "side": "EPAM",
+      "due": "2026-11-25",
+      "status": "Open",
+      "wbs": "WS3.1"
+    },
+    {
+      "id": "ACT-003",
+      "action": "Review integration design",
+      "owner": "Sam",
+      "side": "EPAM",
+      "due": "2026-11-14",
+      "status": "Done",
+      "closed": "2026-11-14",
+      "wbs": "WS2.1"
+    },
+    {
+      "id": "ACT-004",
+      "action": "Provide sandbox credentials",
+      "owner": "Dana",
+      "side": "ACME",
+      "due": "2026-11-21",
+      "status": "In progress",
+      "wbs": "WS2.1"
+    }
+  ],
+  "raid": [
+    {
+      "id": "R-001",
+      "type": "Risk",
+      "title": "Late test data delays migration",
+      "p": 3,
+      "i": 2,
+      "owner": "Alex",
+      "raised": "2026-11-02",
+      "due": "2026-11-26",
+      "status": "Open",
+      "side": "EPAM"
+    },
+    {
+      "id": "R-002",
+      "type": "Risk",
+      "title": "UAT window overlaps client freeze",
+      "p": 2,
+      "i": 3,
+      "owner": "Alex",
+      "raised": "2026-11-09",
+      "due": "2026-11-30",
+      "status": "Open",
+      "side": "EPAM"
+    },
+    {
+      "id": "DEP-001",
+      "type": "Dependency",
+      "title": "Sandbox access (status to confirm)",
+      "owner": "Acme IT",
+      "raised": "2026-11-02",
+      "due": "2026-11-20",
+      "status": "To confirm",
+      "side": "ACME"
+    },
+    {
+      "id": "A-001",
+      "type": "Assumption",
+      "title": "Client approves scope change by 30 Nov",
+      "owner": "Alex",
+      "raised": "2026-11-02",
+      "due": "2026-11-30",
+      "status": "Open",
+      "side": "EPAM"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "text": "Agree UAT sign-off owner",
+      "owner": "Acme sponsor",
+      "needBy": "2026-11-26",
+      "status": "Open"
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-11-18",
+      "text": "WS2.1: second integration module complete, demo held"
+    },
+    {
+      "date": "2026-11-14",
+      "text": "ACT-003 closed: integration design reviewed"
+    }
+  ]
+}
+/*DATA_END*/
+</script>
+
+<script>
+(function(){
+  const D = JSON.parse(document.getElementById('dashboard-data').textContent.replace(/\/\*[\s\S]*?\*\//g,''));
+  const $ = (s,p)=>(p||document).querySelector(s);
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+  const M=D.meta, DAY=86400000;
+  const P=s=>new Date(s+'T00:00:00');
+  const asOf=P(M.asOf), start=P(M.engagementStart), N=M.totalWeeks;
+  const fmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const fs=s=>fmt(P(s));
+  const dueTxt=a=>a.due?fs(a.due):(a.dueText?a.dueText:'no date');
+  const HR=M.highRiskMinProduct||6, VEW=(M.clientWaitingAfterBusinessDays||M.staleAfterBusinessDays||5), CS=M.clientSide, CN=M.clientName||'Client', SR=x=>x===CS?'client':'internal', FRESH=(M.dataFreshnessBusinessDays||2);
+  const vsLast=M.previousSnapshotDate?(' vs '+fmt(P(M.previousSnapshotDate))):' vs last snapshot';
+  const bdays=(a,b)=>{let n=0,d=new Date(a);while(d<b){d=new Date(d.getTime()+DAY);const w=d.getDay();if(w!==0&&w!==6)n++;}return n;};
+  const calDays=(a,b)=>Math.round((b-a)/DAY);
+  const wkMon=new Date(asOf.getTime()-((asOf.getDay()+6)%7)*DAY), wkSun=new Date(wkMon.getTime()+6*DAY);
+  const curWeek=Math.min(N,Math.max(1,Math.floor((asOf-start)/(7*DAY))+1));
+  const closedStat=s=>s==='Done'||s==='Dropped'||s==='Closed';
+  const sChip={'Done':'s-done','In progress':'s-prog','Blocked':'s-block','Not started':'s-plan','Planned':'s-plan','To confirm':'s-conf'};
+  const gCls={'Done':'done','In progress':'prog','Blocked':'block','Not started':'plan','Planned':'plan','To confirm':'conf'};
+
+  $('#title').textContent=M.title;
+  $('#sub').textContent='Week '+curWeek+' of '+N+'  ·  as of '+fmt(asOf)+' '+asOf.getFullYear();
+  document.title=M.title+' (internal)';
+  if(M.sample) $('#sample').style.display='block';
+  const warn=[]; if(M.unprocessedDays&&M.unprocessedDays.length) warn.push('Unprocessed transcript days: '+M.unprocessedDays.join(', '));
+  if(M.lastTranscript && bdays(P(M.lastTranscript),asOf)>=FRESH) warn.push('Last transcript ingested '+M.lastTranscript+' – data may be stale');
+  if(warn.length){const s=$('#stale');s.style.display='block';s.textContent='Data check: '+warn.join(' | ');}
+  $('#asof').textContent='Data as of '+fmt(asOf)+'  ·  Last transcript ingested: '+(M.lastTranscript||'n/a')+(M.previousSnapshotDate?'  ·  Week-on-week vs snapshot '+fmt(P(M.previousSnapshotDate)):'');
+
+  // derived
+  const wbs=D.wbs.map(w=>{
+    const baseEnd=new Date(start.getTime()+(w.baseTo*7-1)*DAY);
+    const slip=(w.status!=='Done')? Math.max(0,calDays(baseEnd,P(w.end))):0;
+    const stale=(w.status==='In progress'||w.status==='Blocked'||w.status==='To confirm')&&bdays(P(w.updated),asOf)>=M.staleAfterBusinessDays;
+    const late=w.status==='Not started'&&P(w.start)<asOf;
+    return Object.assign({},w,{baseEnd,slip,stale,late});
+  });
+  const actions=D.actions.map(a=>Object.assign({},a,{overdue:!!a.due&&!closedStat(a.status)&&P(a.due)<asOf}));
+  const raid=D.raid.map(r=>Object.assign({},r,{age:calDays(P(r.raised),asOf),score:(r.p&&r.i)?r.p*r.i:null,open:!closedStat(r.status)&&r.status!=='Closed'}));
+
+  const state={ws:'',owner:'',status:''};
+  const uniq=a=>[...new Set(a)].sort();
+  const owners=uniq(wbs.map(w=>w.owner).concat(actions.map(a=>a.owner)));
+  const wss=uniq(wbs.map(w=>w.ws)), sts=uniq(wbs.map(w=>w.status));
+  const F=$('#filters');
+  const sel=(lab,key,opts)=>{const l=el('label',null,lab+' ');const s=el('select');s.appendChild(new Option('All',''));opts.forEach(o=>s.appendChild(new Option(o,o)));s.onchange=()=>{state[key]=s.value;render();};l.appendChild(s);F.appendChild(l);return s;};
+  const sw=sel('Workstream','ws',wss), so=sel('Owner','owner',owners), ss=sel('WBS status','status',sts);
+  const rb=el('button',null,'Reset');rb.onclick=()=>{state.ws=state.owner=state.status='';sw.value=so.value=ss.value='';render();};F.appendChild(rb);
+  [['attn','Attention'],['kpi','Week strip'],['wbs','WBS'],['act','Actions'],['raid','RAID'],['gantt','Timeline'],['chg','Changes']].forEach(([id,t])=>{const a=el('a',null,t);a.href='#'+id;F.appendChild(a);});
+
+  const main=$('#main');
+  function sec(id,title){const s=el('section');s.id=id;s.appendChild(el('h2',null,title));main.appendChild(s);return s;}
+  const wf=w=>(!state.ws||w.ws===state.ws)&&(!state.owner||w.owner===state.owner)&&(!state.status||w.status===state.status);
+  const af=a=>(!state.owner||a.owner===state.owner);
+
+  function render(){
+    main.innerHTML='';
+    // ATTENTION
+    const s1=sec('attn','Needs attention');
+    const grid=el('div','attn'); s1.appendChild(grid);
+    const grp=(cls,title,items,fmtf)=>{const g=el('div','ag '+cls);const h=el('div','h');h.appendChild(el('span',null,title));h.appendChild(el('span',null,String(items.length)));g.appendChild(h);
+      if(!items.length) g.appendChild(el('div','none','Nothing here'));else{const u=el('ul');items.forEach(i=>{const li=el('li');fmtf(li,i);u.appendChild(li);});g.appendChild(u);} grid.appendChild(g);};
+    const act=(li,a)=>{li.appendChild(el('span','id',a.id));li.appendChild(document.createTextNode(a.action));li.appendChild(el('div','m',a.owner+' ('+a.side+') · due '+dueTxt(a)));};
+    const wb=(li,w,extra)=>{li.appendChild(el('span','id',w.id));li.appendChild(document.createTextNode(w.item));li.appendChild(el('div','m',w.owner+' · '+extra));};
+    grp('r','Overdue actions',actions.filter(a=>a.overdue&&af(a)),act);
+    grp('a','Due this week (not overdue)',actions.filter(a=>!closedStat(a.status)&&!a.overdue&&!!a.due&&P(a.due)<=wkSun&&af(a)),act);
+    grp('r','Blocked or slipped WBS items',wbs.filter(w=>(w.status==='Blocked'||w.slip>0)&&wf(w)),(li,w)=>wb(li,w,w.status==='Blocked'?'Blocked':'Ends '+fs(w.end)+' · +'+w.slip+' days vs baseline'));
+    grp('a','Stale or not started on time',wbs.filter(w=>(w.stale||w.late)&&wf(w)),(li,w)=>wb(li,w,w.late?'Planned start '+fs(w.start)+' passed':'No update since '+fs(w.updated)));
+    grp('p','Decisions needed (next 10 days)',D.decisions.filter(d=>d.status!=='Closed'&&(!d.needBy||P(d.needBy)-asOf<=10*DAY)),(li,d)=>{li.appendChild(el('span','id',d.id));li.appendChild(document.createTextNode(d.text));li.appendChild(el('div','m',d.owner+' · '+(d.needBy?'needed by '+fs(d.needBy):'no need-by date')));});
+    grp('b',CN+' items waiting ('+VEW+'+ working days)',raid.filter(r=>r.side===CS&&r.open&&bdays(P(r.raised),asOf)>=VEW),(li,r)=>{li.appendChild(el('span','id',r.id));li.appendChild(document.createTextNode(r.title));li.appendChild(el('div','m',r.owner+' · raised '+fs(r.raised)+' · '+bdays(P(r.raised),asOf)+' working days'));});
+
+    // KPI
+    const s2=sec('kpi','Week strip');
+    const k=el('div','kpis'); s2.appendChild(k);
+    const doneN=wbs.filter(w=>w.status==='Done').length, openA=actions.filter(a=>!closedStat(a.status)).length, odA=actions.filter(a=>a.overdue).length;
+    const closedWk=actions.filter(a=>a.closed&&P(a.closed)>=wkMon&&P(a.closed)<=wkSun).length;
+    const raidOpen=raid.filter(r=>r.open).length, hi=raid.filter(r=>r.open&&r.type==='Risk'&&r.score>=HR).length;
+    const prog=wbs.filter(w=>w.status==='In progress').length, att=wbs.filter(w=>w.status==='Blocked'||w.status==='To confirm').length;
+    const kp=(l,v,prev,goodUp,warnIf)=>{const c=el('div','kpi'+(warnIf?' warn':''));c.appendChild(el('div','l',l));c.appendChild(el('div','v',v));
+      if(prev!=null){const d=parseFloat(v)-prev;const t=d===0?'no change':(d>0?'+':'')+d+vsLast;const e=el('div','d '+(d===0?'':((d>0)===goodUp?'up':'dn')),t);c.appendChild(e);} k.appendChild(c);};
+    kp('WBS done',doneN+' of '+wbs.length,D.previous?D.previous.wbsDone:null,true);
+    kp('In progress',String(prog),null);
+    kp('Blocked / to confirm',String(att),null,false,att>0);
+    kp('Actions open',String(openA),D.previous?D.previous.actionsOpen:null,false);
+    kp('Actions overdue',String(odA),D.previous?D.previous.actionsOverdue:null,false,odA>0);
+    kp('Closed this week',String(closedWk),null);
+    kp('RAID open',String(raidOpen),D.previous?D.previous.raidOpen:null,false);
+    kp('High risks (score '+HR+'+)',String(hi),D.previous?D.previous.highRisks:null,false,hi>0);
+
+    // WBS
+    const s3=sec('wbs','WBS'); const t=el('table'); const hr=el('tr');
+    ['ID','Work item','Owner','Baseline','Planned dates','Status','x of y','Flags','Updated'].forEach(h=>hr.appendChild(el('th',null,h))); t.appendChild(hr);
+    const rows=wbs.filter(wf); let last=null;
+    rows.forEach(w=>{ if(w.ws!==last){const g=el('tr','grp');const c=el('td',null,w.ws);c.colSpan=9;g.appendChild(c);t.appendChild(g);last=w.ws;}
+      const r=el('tr'); r.appendChild(el('td',null,w.id)); r.appendChild(el('td',null,w.item)); r.appendChild(el('td',null,w.owner));
+      r.appendChild(el('td',null,'W'+w.baseFrom+(w.baseTo!==w.baseFrom?'–W'+w.baseTo:'')));
+      r.appendChild(el('td',null,fs(w.start)+' – '+fs(w.end)));
+      const sc=el('td');sc.appendChild(el('span','chip '+(sChip[w.status]||'s-plan'),w.status));r.appendChild(sc);
+      r.appendChild(el('td',null,w.done+' of '+w.total));
+      const fc=el('td'); if(w.slip>0)fc.appendChild(el('span','flag','Slip +'+w.slip+'d')); if(w.stale)fc.appendChild(el('span','flag w','Stale')); if(w.late)fc.appendChild(el('span','flag w','Late start')); if(w.owner==='TBD')fc.appendChild(el('span','flag w','No owner')); r.appendChild(fc);
+      r.appendChild(el('td',null,fs(w.updated))); t.appendChild(r);});
+    if(!rows.length) s3.appendChild(el('div','empty','No WBS items match the filters.')); else s3.appendChild(t);
+
+    // ACTIONS
+    const s4=sec('act','Actions'); const cols=el('div','cols'); s4.appendChild(cols);
+    const oa=actions.filter(a=>!closedStat(a.status)&&af(a));
+    const today=oa.filter(a=>!a.overdue&&a.due===M.asOf), week=oa.filter(a=>!a.overdue&&a.due&&a.due!==M.asOf&&P(a.due)<=wkSun), later=oa.filter(a=>!a.overdue&&(!a.due||P(a.due)>wkSun));
+    const col=(cls,title,items)=>{const c=el('div','col '+cls);const h=el('div','h');h.appendChild(el('span',null,title));h.appendChild(el('span',null,String(items.length)));c.appendChild(h);
+      items.sort((x,y)=>(x.due?P(x.due):9e15)-(y.due?P(y.due):9e15)).forEach(a=>{const d=el('div','ac');d.appendChild(el('span','side '+SR(a.side),a.side));d.appendChild(el('span','id',a.id));d.appendChild(document.createTextNode(a.action));d.appendChild(el('div','m',a.owner+' · due '+dueTxt(a)+(a.wbs?' · '+a.wbs:'')));c.appendChild(d);});
+      if(!items.length)c.appendChild(el('div','empty','None'));cols.appendChild(c);};
+    col('od','Overdue',oa.filter(a=>a.overdue)); col('td','Today',today); col('tw','This week',week); col('','Later',later);
+
+    // RAID
+    const s5=sec('raid','RAID'); const two=el('div','two'); s5.appendChild(two);
+    const gd=el('div','grid'); const risks=raid.filter(r=>r.type==='Risk'&&r.open);
+    for(let imp=3;imp>=1;imp--){gd.appendChild(el('div','ax',['','L','M','H'][imp]));
+      for(let p=1;p<=3;p++){const sc=p*imp;const c=el('div','cell '+(sc>=6?'hi':sc>=3?'md':'lo'));risks.filter(r=>r.p===p&&r.i===imp).forEach(r=>c.appendChild(el('span','id',r.id)));gd.appendChild(c);}}
+    gd.appendChild(el('div','ax',''));['L','M','H'].forEach(x=>gd.appendChild(el('div','ax','Probability '+x)));
+    const gw=el('div'); gw.appendChild(el('div','m','Open risks: impact (rows) vs probability (columns)')); gw.appendChild(gd); two.appendChild(gw);
+    const rt=el('table'); const rh=el('tr'); ['ID','Type','Item','Owner','Age','Due','Status'].forEach(h=>rh.appendChild(el('th',null,h))); rt.appendChild(rh);
+    raid.filter(r=>r.open).sort((a,b)=>(b.score||0)-(a.score||0)).forEach(r=>{const x=el('tr');
+      [r.id,r.type,r.title,r.owner,r.age+'d',(r.due?fs(r.due):'—')].forEach(c=>x.appendChild(el('td',null,c)));
+      const sc=el('td');sc.appendChild(el('span','chip '+(r.status==='To confirm'?'s-conf':'s-prog'),r.status));x.appendChild(sc);rt.appendChild(x);}); two.appendChild(rt);
+
+    // GANTT
+    const s6=sec('gantt','Timeline (filtered WBS)');
+    const lg=el('div','leg');[['var(--green)','Done'],['var(--amber)','In progress'],['var(--greyb)','Not started'],['var(--purple)','To confirm'],['var(--red)','Blocked']].forEach(([c,t])=>{const i=el('i');i.style.background=c;lg.appendChild(i);lg.appendChild(document.createTextNode(t));});
+    const bl=el('i');bl.style.background='var(--dark)';bl.style.width='2px';lg.appendChild(bl);lg.appendChild(document.createTextNode('Baseline end'));s6.appendChild(lg);
+    const gw2=el('div','gantt'); const g=el('div','gin'); g.style.setProperty('--n',N); gw2.appendChild(g);
+    const hdr=el('div','wkh'); hdr.appendChild(el('div')); const w=el('div','w'); for(let i=1;i<=N;i++){w.appendChild(el('div',i===curWeek?'cur':'','W'+i));} hdr.appendChild(w); g.appendChild(hdr);
+    const total=N*7*DAY; const pos=d=>Math.min(100,Math.max(0,(d-start)/total*100));
+    const body=el('div'); body.style.position='relative'; g.appendChild(body);
+    wbs.filter(wf).forEach(x=>{const r=el('div','gr');r.appendChild(el('div','lab',x.id+' '+x.item));const tr=el('div','gt');
+      const a=pos(P(x.start)), b=pos(new Date(P(x.end).getTime()+DAY)); const bar=el('div','gb '+(gCls[x.status]||'plan')); bar.style.left=a+'%'; bar.style.width=Math.max(0.8,b-a)+'%'; bar.title=x.status+' · '+fs(x.start)+'–'+fs(x.end); tr.appendChild(bar);
+      const bs=el('div','base'); bs.style.left=pos(new Date(x.baseEnd.getTime()+DAY))+'%'; tr.appendChild(bs); r.appendChild(tr); body.appendChild(r);});
+    const td=el('div','today'); td.style.left='calc(var(--lw) + (100% - var(--lw)) * '+(pos(new Date(asOf.getTime()+DAY/2))/100)+')'; body.appendChild(td);
+    s6.appendChild(gw2);
+
+    // CHANGES
+    const s7=sec('chg','Changes since last week'); const ul=el('ul','chg');
+    const cut=new Date(asOf.getTime()-7*DAY);
+    D.changes.filter(c=>P(c.date)>=cut).sort((a,b)=>P(b.date)-P(a.date)).forEach(c=>{const li=el('li');li.appendChild(el('span','id',fs(c.date)));li.appendChild(document.createTextNode(c.text));ul.appendChild(li);});
+    s7.appendChild(ul.children.length?ul:el('div','empty','No changes recorded.'));
+  }
+  render();
+})();
+</script>
+</body>
+</html>

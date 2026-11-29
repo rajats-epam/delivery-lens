@@ -1,0 +1,13 @@
+{
+  "name": "delivery-lens",
+  "displayName": "Delivery Lens",
+  "version": "0.2.0",
+  "description": "Turns daily meeting notes into a working WBS, actions and RAID, a client-safe weekly status (Markdown and PPT) and an internal HTML dashboard.",
+  "keywords": [
+    "delivery",
+    "wbs",
+    "raid",
+    "status-report",
+    "meeting-notes"
+  ]
+}

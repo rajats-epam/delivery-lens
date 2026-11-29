@@ -1,6 +1,6 @@
-# Step 1 — extract (the only step that reads the full transcript)
+# Step 1 — extract (the only step that reads the full meeting record)
 
-Run in a subagent or a fresh chat. Input: meeting date `DATE` and optional **`stream`** (default stream if omitted). Output: staged `reports/daily/{STEM}-ingest-summary.md`, **≤60 lines** (`STEM` is `DATE`, or `DATE-<reportSuffix>` for non-default streams). Return only the file path and its line count.
+Run inline when `ingest_stage.py init` printed `extract-mode: inline`; otherwise in a subagent or a fresh chat. Input: meeting date `DATE` and optional **`stream`** (default stream if omitted). Output: staged `reports/daily/{STEM}-ingest-summary.md`, **≤60 lines** (`STEM` is `DATE`, or `DATE-<reportSuffix>` for non-default streams). Return only the file path and its line count.
 
 ## Read
 
@@ -37,6 +37,11 @@ Stream: <stream id>
 ## Uncertainties
 - <item> | line Lxx | why uncertain (unclear owner/date/term, conflicting statements, unconfirmed access)
 ```
+
+## Source type
+
+- `meeting-notes` (default): the record is an AI or facilitator summary, usually with headings such as Decisions, Open questions, Meeting notes (see `extract.noteHeadings` in the config). Map those sections directly: Decisions → Decisions, Open questions → Uncertainties, bulleted notes → Actions, WBS signals, RAID. Speaker attribution can be wrong and terms can be misspelt (AI-generated notes): copy names and terms as written, and put anything doubtful in Uncertainties. The AI-notes disclaimer does not relax the "Done needs explicit completion wording" rule.
+- `raw-transcript`: reserved, not supported in v1. Stop and tell the user.
 
 ## Rules
 

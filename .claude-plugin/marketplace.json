@@ -1,0 +1,14 @@
+{
+  "name": "delivery-lens",
+  "owner": {
+    "name": "rajats-epam"
+  },
+  "description": "Delivery Lens plugins",
+  "plugins": [
+    {
+      "name": "delivery-lens",
+      "source": "./adapters/claude-plugin",
+      "description": "Turns daily meeting notes into a working WBS, actions and RAID, a client-safe weekly status (Markdown and PPT) and an internal HTML dashboard."
+    }
+  ]
+}
