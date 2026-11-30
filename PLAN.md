@@ -10,6 +10,8 @@
 
 ## Implementation status
 
+**Phase 6 prepared (30 Nov 2026); the pilot itself has not started.** Written: `docs/DM-GUIDE.md` (daily and Friday routine, safety rules, own formats, limits), `docs/SECURITY-CHECK.md` (the D-8 questions for EPAM security, answers blank, status "not confirmed"), `docs/PILOT.md` (2 to 3 DMs, two weeks each, what to measure, exit criteria for Phase 7, feedback form). New `tests/test_docs.py` keeps the guide in step with the skills and checks the "no network calls in scripts" claim. **Needs you:** get written answers to the security questions, pick the pilot DMs, and open the default slide in PowerPoint.
+
 **Phase 5 done (30 Nov 2026), not yet run live in Cursor or Copilot.** Built from the vendors' current docs (researched 30 Nov; several pages were thin, see the open list). 76 tests pass across 8 suites.
 
 - **Design:** commands are Agent Skills named `dl-<command>` (both tools read `SKILL.md` folders: Cursor `.cursor/skills`, Copilot `.github/skills`). Prompt files and a separate commands folder are not used (Copilot is phasing prompt files out; Cursor's command docs are thin). Always-on rules go in `AGENTS.md`, which both read natively, merged between markers so a user's own `AGENTS.md` is never overwritten. Scripts and templates are copied into the workspace under `.delivery-lens/` because neither tool has a plugin-root variable.
