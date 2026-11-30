@@ -481,8 +481,8 @@ def preflight(target: str, as_of: date) -> int:
         pt = mc.read_text(mc.path_rel("progressTracks"))
         m = re.search(r"As of:\s*(\d{1,2} \w+ \d{4})", pt)
         pt_date = mc.parse_date(m.group(1), ES) if m else None
-        if last and (pt_date is None or pt_date.isoformat() < last):
-            warns.append(f"progress-tracks.md as-of {pt_date} older than last ingest {last}: refresh it first (publish only, D2)")
+        if pt.strip() and last and (pt_date is None or pt_date.isoformat() < last):
+            warns.append(f"progress-tracks.md as-of {pt_date} older than last ingest {last}: refresh it first (publish only)")
         data = load_rows()
         n_client_a = sum(1 for r in data["actions"] if r.get("Audience") == "client")
         n_client_r = sum(1 for r in data["raid"] if r.get("Audience") == "client")

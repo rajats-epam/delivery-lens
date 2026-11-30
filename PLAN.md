@@ -10,6 +10,15 @@
 
 ## Implementation status
 
+**Phase 3 done (30 Nov 2026), pending your visual check of the slide.** Both tracks are built and tested.
+
+- **Default weekly PPT (your first-run feedback):** `core/templates/weekly-template.pptx` is the EPAM-branded slide (EPAM Master 2026.1, Human Sans, EPAM footer), derived from the source project's deck by `build/make_default_template.py` with all project and client text, speaker notes and author properties replaced. `fill_weekly_pptx.py` now picks the template in this order: `--template`, the workspace file (`paths.pptTemplate`, default `plan/formats/weekly-template.pptx`), then the bundled default, and prints which one it used. `--out` defaults next to the report, and the title shows `project.name`. The skill no longer asks the DM for a template.
+- **Changes to D-4:** the default is now the EPAM-branded slide, not a neutral one (the author asked for it). The source deck is not stored in the repo.
+- **Track A (weekly):** planted-row leak test now runs for real against the default template (Markdown and PPT). Weekly pre-flight no longer warns about a missing `progress-tracks.md` (optional file).
+- **Track B (dashboard):** new tests cover live data (`sample: false`), dated snapshots, week-on-week previous-snapshot date, internal rows visible, and the synced-folder guard (build refuses; pre-flight warns).
+- **Not verified:** the slide has not been rendered (no LibreOffice or PowerPoint here), so layout is checked structurally and by the fit estimate only. Open `reports/weekly/*.pptx` and look at it.
+- **Known gap:** a DM's own PPT template must keep the default's structure (3 RAG tiles, two column headers, two bodies); arbitrary layouts need the Phase 4 field mapping.
+
 **Phase 2 done (29 Nov 2026), pending a live test.** Claude Code plugin generated at `adapters/claude-plugin/` (skills `setup`, `ingest`, `digest`, `check`, `publish-weekly`, `publish-dashboard`; subagent `extractor`; scripts and templates bundled), with a marketplace file at `.claude-plugin/marketplace.json`. `claude plugin validate` passes (only icon and licence warnings for directory submission). New scripts: `scaffold_workspace.py` (used by setup), `dl_digest.py`, `dl_check.py`, `build/build_adapters.py`. Section 4.3 changes are in: `sourceType` per stream, `extract-mode: inline|subagent`, per-type size caps (4,000 words notes / 12,000 raw, warn only), "meeting record" wording. Tests: `./run_tests.sh` (5 suites incl. adapter freshness). Deviations:
 
 - **Command names:** Claude Code namespaces plugin commands, so they are `/delivery-lens:ingest`, `:setup`, `:digest`, `:check`, `:publish-weekly`, `:publish-dashboard`. The `/dl-*` spellings stay in the core text and will be used by the Cursor and Copilot adapters.
@@ -272,7 +281,7 @@ Rough effort: 1–2 sessions for Phases 1, 2, 3 and 5 each, 2–3 for Phase 4 (t
 | D-1 | Product name and repo location | **Delivery Lens**. Development repo: private GitHub repo `github.com/rajats-epam/delivery-lens` (changed 29 Nov 2026 from EPAM GitLab). Move or mirror to EPAM GitLab before sharing with other DMs; GitLab path still to be supplied. No client data may go in the repo. |
 | D-2 | Distribution inside EPAM | **Shared GitLab repo first**; revisit a marketplace or registry after the pilot. |
 | D-3 | Pilot DMs | **Just the author for now**, on Claude Code. Recruit 2–3 more (ideally one on Cursor and one on GHCP) once the Claude plugin works. |
-| D-4 | Default report/PPT template | **Neutral default**; the VE template becomes a sample under `examples/`. |
+| D-4 | Default report/PPT template | **EPAM-branded default** derived from the source project's deck (changed 30 Nov 2026 at the author's request, after first-run feedback); sanitised of all project text. A DM's own template overrides it. |
 | D-5 | Config format | **JSON** (stdlib only). |
 | D-6 | Transcript language and size | **English only**, size cap **warn only**. Superseded in part by G13: the cap is per source type (section 4.3). |
 | D-7 | Bi-weekly / steering report | **Out of v1**; reuse two weekly reports. |

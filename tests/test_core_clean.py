@@ -25,6 +25,7 @@ FORBIDDEN = re.compile(
     r"inbox/loop|01-plan|\.cursor|pilot ?[123]|ve-status",
     re.I,
 )
+FORBIDDEN_PPT = re.compile(FORBIDDEN.pattern + r"|textron|codegraph|deep ?seek|lansa|rajat", re.I)
 TEXT_SUFFIXES = {".py", ".md", ".json", ".html", ".txt", ".ps1"}
 
 
@@ -38,6 +39,19 @@ class CoreIsClientFree(unittest.TestCase):
                 m = FORBIDDEN.search(line)
                 if m:
                     hits.append(f"{p.relative_to(REPO)}:{n}: {m.group(0)}")
+        self.assertEqual(hits, [], "\n".join(hits[:20]))
+
+
+    def test_default_pptx_template_is_client_free(self) -> None:
+        import zipfile
+
+        hits: list[str] = []
+        for p in CORE.rglob("*.pptx"):
+            with zipfile.ZipFile(p) as z:
+                for name in z.namelist():
+                    if name.endswith((".xml", ".rels")):
+                        for m in FORBIDDEN_PPT.finditer(z.read(name).decode("utf-8", "ignore")):
+                            hits.append(f"{p.relative_to(REPO)}:{name}: {m.group(0)}")
         self.assertEqual(hits, [], "\n".join(hits[:20]))
 
 

@@ -2,15 +2,23 @@
 """Fill the weekly status slide from a Markdown report.
 
 Usage:
-  python fill_weekly_pptx.py --template template.pptx --report report.md --out weekly-status.pptx
+  python fill_weekly_pptx.py --report report.md [--out weekly-status.pptx] [--template my.pptx] [--project-name "Name"]
 
-The template slide is never changed in layout: only the RAG tiles, the two column
+Template choice (first that exists): --template; the workspace template (config paths.pptTemplate,
+default plan/formats/weekly-template.pptx); the bundled EPAM-branded default (templates/weekly-template.pptx).
+--out defaults to the report path with .pptx. --project-name defaults to project.name in the config.
+
+The template slide is never changed in layout: only the title, the RAG tiles, the two column
 date labels and the two body text boxes are rewritten, reusing the template's own
 paragraph formatting. Requires: pip install python-pptx
 """
 import argparse, copy, re, sys
+from pathlib import Path
 from pptx import Presentation
 from pptx.util import Emu
+
+HERE = Path(__file__).resolve().parent
+BUNDLED_TEMPLATE = HERE.parent / 'templates' / 'weekly-template.pptx'
 
 NS = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main'}
 A = '{%s}' % NS['a']
@@ -165,24 +173,67 @@ def est_fill(body, groups):
             total_pt += lines * 12 * 1.2 + 4
     return total_pt / (body.height / 12700.0)
 
+def resolve_template(given):
+    """Return (path, origin). Origin is one of: given, workspace, bundled default."""
+    if given:
+        return Path(given), 'given'
+    try:
+        sys.path.insert(0, str(HERE))
+        import dl_common as mc
+        ws = mc.ROOT / mc.path_rel('pptTemplate')
+        if ws.is_file():
+            return ws, 'workspace'
+    except Exception:
+        pass  # no workspace config: fall back to the bundled default
+    return BUNDLED_TEMPLATE, 'bundled default'
+
+def project_name_from_config():
+    try:
+        sys.path.insert(0, str(HERE))
+        import dl_common as mc
+        return (mc.cfg().get('project', {}).get('name') or '').strip() or None
+    except Exception:
+        return None
+
+def set_title(slide, name):
+    """Put the project name in the first run of the main title (the placeholder with two or more runs)."""
+    if not name:
+        return False
+    for sh in slide.shapes:
+        if sh.is_placeholder and sh.has_text_frame:
+            runs = sh.text_frame.paragraphs[0].runs
+            if len(runs) >= 2:
+                runs[0].text = name
+                return True
+    return False
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--template', required=True); ap.add_argument('--report', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--template'); ap.add_argument('--report', required=True); ap.add_argument('--out')
+    ap.add_argument('--project-name')
     a = ap.parse_args()
+    tpl, origin = resolve_template(a.template)
+    if not tpl.is_file():
+        sys.exit('Template not found: %s' % tpl)
+    out = a.out or str(Path(a.report).with_suffix('.pptx'))
     rag, (lh, left), (rh, right) = parse_report(a.report)
-    prs = Presentation(a.template)
+    prs = Presentation(str(tpl))
     slide = prs.slides[0]
+    print('Template: %s (%s)' % (tpl, origin))
+    titled = set_title(slide, a.project_name or project_name_from_config())
     tiles, heads, bodies = find_shapes(slide)
     for k in ('overall', 'scope', 'schedule'):
         set_rag(tiles[k], rag[k])
     set_header(heads[0], lh); set_header(heads[1], rh)
     fill_body(bodies[0], left); fill_body(bodies[1], right)
-    prs.save(a.out)
+    prs.save(out)
     for name, body, groups in (('Accomplishments', bodies[0], left), ('Planned', bodies[1], right)):
         f = est_fill(body, groups)
         flag = 'OVERFLOW LIKELY: shorten text' if f > 1.0 else ('tight' if f > 0.92 else 'ok')
         print('%-16s ~%3d%% of the box used (%s)' % (name, f * 100, flag))
-    print('Saved', a.out)
+    print('Saved', out)
+    if not titled:
+        print('note: title left as in the template (no project name given or no two-run title found)')
 
 if __name__ == '__main__':
     main()

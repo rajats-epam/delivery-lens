@@ -14,7 +14,7 @@ Produces `reports/weekly/YYYY-MM-DD-weekly-status.md` (date = the Friday of the 
 ## Steps
 
 1. **Pre-flight (warn, never block).** `python ${CLAUDE_PLUGIN_ROOT}/scripts/publish_support.py preflight --target weekly [--as-of YYYY-MM-DD]`. Show the warnings (unprocessed transcripts, missing working days, stale evidence, validator errors, progress-tracks older than the last ingest, no `client` rows). If transcripts are unprocessed, offer `/delivery-lens:ingest` first; continue only if the user says so.
-2. **Refresh `plan/progress-tracks.md` (publish only, D2).** Skip in DRY-RUN. Update *As of*, *Evidence through* and the track rollup from the week's `reports/daily/*-ingest-summary.md` and `*-wbs-changes.md` (not transcripts). Facts only; keep status values as defined in that file.
+2. **Refresh `plan/progress-tracks.md` (optional; only if the project keeps tracks and the file exists; publish only).** Skip this step if the file does not exist, and in DRY-RUN. Update *As of*, *Evidence through* and the track rollup from the week's `reports/daily/*-ingest-summary.md` and `*-wbs-changes.md` (not transcripts). Facts only; keep status values as defined in that file.
 3. **Get the inputs.** `python ${CLAUDE_PLUGIN_ROOT}/scripts/publish_support.py client-pack --as-of YYYY-MM-DD`. This is the **mechanical audience filter**: only `audience: client` actions/RAID/decisions, WBS facts (item, status, x of y, evidence), the Mon–Fri windows and heading date text, last-ingested date and mechanical RAG signals. Draft from this output (plus `progress-tracks.md` for track names/headline wording only). Do **not** read `logs/actions.md` or `logs/raid.md` directly, and do not read transcripts.
 4. **Draft** in template form (fixed headings, §15.2 lock):
    - `# Weekly status: <dd Mon> – <dd Mon yyyy>` / `Report date:` / `Data as of: <date>   Last transcript ingested: <date>` (values from the pack; "Data as of" and "Last transcript ingested" must be present).
@@ -28,9 +28,12 @@ Produces `reports/weekly/YYYY-MM-DD-weekly-status.md` (date = the Friday of the 
 5. **Save and check (unless DRY-RUN).** Save to `reports/weekly/YYYY-MM-DD-weekly-status.md`, then run `python ${CLAUDE_PLUGIN_ROOT}/scripts/publish_support.py check-report reports/weekly/YYYY-MM-DD-weekly-status.md`. Fix every `ERROR` (locked headings, missing meta lines, **LEAK** of internal rows). Review `WARN` lines (fit, claim words, ETA). Show the draft as a diff and list open questions ("To confirm" items).
 6. **After the user approves the report** (never before), ask whether to generate the slide. If yes:
    ```
-   python ${CLAUDE_PLUGIN_ROOT}/scripts/fill_weekly_pptx.py --template plan/formats/weekly-template.pptx --report reports/weekly/YYYY-MM-DD-weekly-status.md --out reports/weekly/YYYY-MM-DD-weekly-status.pptx
+   python ${CLAUDE_PLUGIN_ROOT}/scripts/fill_weekly_pptx.py --report reports/weekly/YYYY-MM-DD-weekly-status.md --out reports/weekly/YYYY-MM-DD-weekly-status.pptx
    python ${CLAUDE_PLUGIN_ROOT}/scripts/publish_support.py check-report reports/weekly/YYYY-MM-DD-weekly-status.md --pptx reports/weekly/YYYY-MM-DD-weekly-status.pptx
    ```
+   - **Template:** no `--template` is needed. The script uses the workspace template if the delivery manager has put one at `plan/formats/weekly-template.pptx` (config `paths.pptTemplate`), otherwise the **bundled EPAM-branded default**. It prints `Template: <path> (workspace | bundled default)`: tell the user which one was used. Never ask the user to supply a template just to get a slide.
+   - A custom template must keep the same structure as the default (3 RAG tiles, two column headers, two body boxes with at least one heading and one bullet paragraph each); if the script reports it cannot find them, fall back to the default and say so.
+   - The title shows the project name from the config (`project.name`).
    Show the fit-estimate lines and remind the user to open the PPTX and check it. The PPT step uses no model tokens.
 7. **Remind:** send only the deck (or the cleaned report) to the client. **Never send the dashboard.**
 

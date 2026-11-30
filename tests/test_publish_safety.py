@@ -94,7 +94,7 @@ class PlantedInternalRows(unittest.TestCase):
             self.skipTest("python-pptx not installed")
         import subprocess
 
-        template = REPO / "core" / "templates" / "template.pptx"
+        template = REPO / "core" / "templates" / "weekly-template.pptx"
         if not template.is_file():
             self.skipTest("template.pptx missing")
         base = REPORT.read_text(encoding="utf-8")
