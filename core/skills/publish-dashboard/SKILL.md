@@ -1,5 +1,5 @@
 ---
-name: dashboard-publish
+name: publish-dashboard
 description: Build the internal weekly working dashboard for /dl-publish dashboard. Use when the user asks to publish, refresh or rebuild the dashboard. Script only (zero model tokens); never produces anything for the client. Independent of the VE weekly report.
 ---
 

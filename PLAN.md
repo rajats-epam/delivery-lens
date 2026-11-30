@@ -10,6 +10,16 @@
 
 ## Implementation status
 
+**Phase 5 done (30 Nov 2026), not yet run live in Cursor or Copilot.** Built from the vendors' current docs (researched 30 Nov; several pages were thin, see the open list). 76 tests pass across 8 suites.
+
+- **Design:** commands are Agent Skills named `dl-<command>` (both tools read `SKILL.md` folders: Cursor `.cursor/skills`, Copilot `.github/skills`). Prompt files and a separate commands folder are not used (Copilot is phasing prompt files out; Cursor's command docs are thin). Always-on rules go in `AGENTS.md`, which both read natively, merged between markers so a user's own `AGENTS.md` is never overwritten. Scripts and templates are copied into the workspace under `.delivery-lens/` because neither tool has a plugin-root variable.
+- **Generated, not committed:** `build/install_adapter.py --tool cursor|copilot --dir WORKSPACE` generates the bundle from `core/` straight into the workspace (never stale, no duplicate trees in the repo). `build/build_adapters.py --tool ... --out DIR` writes one elsewhere. Only the Claude plugin stays committed (its marketplace install needs it). `--dry-run` and idempotent re-install; unrelated files are never touched.
+- **Per tool:** `argument-hint` kept for Copilot, dropped for Cursor (undocumented there); extractor subagent as `.cursor/agents/dl-extractor.md` (`model: inherit`) and `.github/agents/dl-extractor.agent.md` (no `tools`/`model`, since tool names differ per harness); `/dl-publish weekly` becomes `/dl-publish-weekly`. Scaffold writes `CLAUDE.md` only for Claude installs (`.delivery-lens/tool.json`).
+- **Bug found by the new tests and fixed:** the dashboard skill's frontmatter name was `dashboard-publish`, so the Claude command would not have been `/delivery-lens:publish-dashboard` as documented. A test now requires every skill name to equal its folder name.
+- **Install guide:** `docs/INSTALL.md`.
+- **Unverified (from the research):** how Cursor passes command arguments (we say "whatever the user typed"); which working directory each tool's shell uses (skills say "run from the workspace root"); Cursor's third-party-config toggle and subagent nesting limits; Copilot subagent behaviour outside the deprecated Local harness (so the extractor is optional and short records extract inline); neither tool's terminal-approval settings were tested. Cursor and VS Code agent-plugin formats (and whether VS Code loads the Claude plugin directly) are a possible later packaging step.
+
+
 **Phase 4 done (30 Nov 2026), pending a live test with a real own-format file.** New: skill `map` (`/delivery-lens:map`), `dl_map.py`, `dl_formats.py`, `dl_pptmap.py`, `seed_baseline.py`; `setup`, `ingest` and `publish-weekly` updated. 69 tests pass across 7 suites (`./run_tests.sh`).
 
 - **Design:** the standard Markdown files stay the working copy. A mapping file per artefact (`plan/formats/<artefact>.mapping.json`) syncs the DM's own file with them both ways: `import` (DM file to standard) and `export` (standard to DM file, in place, so layout, extra columns, title rows, formatting and column order survive). Rows are matched by an id column (prefix and zero-pad handled, or ids generated and written back into the DM's file).

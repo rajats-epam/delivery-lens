@@ -153,8 +153,12 @@ def main() -> int:
         shutil.copy(TEMPLATES / name, root / "plan/formats" / name)
     shutil.copy(TEMPLATES / "weekly-dashboard-template.html", root / "plan/formats" / "weekly-dashboard-template.html")
     if (CORE / "AGENTS.md").is_file():
-        shutil.copy(CORE / "AGENTS.md", root / "AGENTS.md")
-        (root / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
+        how = mc.merge_managed_block(root / "AGENTS.md", (CORE / "AGENTS.md").read_text(encoding="utf-8"))
+        print(f"AGENTS.md: {how} (delivery-lens block only; the rest of the file is untouched)")
+        tool_file = CORE / "tool.json"
+        tool = json.loads(tool_file.read_text(encoding="utf-8")).get("tool") if tool_file.is_file() else "claude"
+        if tool == "claude" and not (root / "CLAUDE.md").exists():
+            (root / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
     (root / ".gitignore").write_text(
         "# local-only: never commit or sync\ndashboard/*.html\ndashboard/snapshots/\ndashboard/status.weekly.previous.json\n"
         ".ingest-staging/\nlogs/dry-run/\n", encoding="utf-8")

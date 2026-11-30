@@ -140,7 +140,9 @@ class ClaudePlugin(unittest.TestCase):
             self.assertIsNotNone(fm, f)
             self.assertRegex(fm.group(1), r"(?m)^name: \S+")
             self.assertRegex(fm.group(1), r"(?m)^description: \S+")
-            names.add(f.parent.name if f.name == "SKILL.md" else f.stem)
+            ident = f.parent.name if f.name == "SKILL.md" else f.stem
+            self.assertEqual(fm.group(1).split("name:")[1].split("\n")[0].strip(), ident, f"{f}: name must equal the folder/file name (it becomes the command)")
+            names.add(ident)
         self.assertEqual(names, {"setup", "ingest", "digest", "check", "map", "publish-weekly", "publish-dashboard", "extractor"})
         for f in list(PLUGIN.glob("skills/**/*.md")) + list(PLUGIN.glob("agents/*.md")):
             text = f.read_text(encoding="utf-8")

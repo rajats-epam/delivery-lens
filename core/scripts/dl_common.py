@@ -86,6 +86,31 @@ def _deep_merge(base: dict, over: dict) -> dict:
     return out
 
 
+BLOCK_START = "<!-- delivery-lens:begin -->"
+BLOCK_END = "<!-- delivery-lens:end -->"
+
+
+def merge_managed_block(path: Path, text: str) -> str:
+    """Put `text` into `path` between delivery-lens markers without touching anything else in the file.
+
+    Returns 'created', 'appended' (file existed, block added), 'updated' (block replaced) or 'unchanged'.
+    """
+    block = f"{BLOCK_START}\n{text.strip()}\n{BLOCK_END}\n"
+    if not path.is_file():
+        path.write_text(block, encoding="utf-8")
+        return "created"
+    cur = path.read_text(encoding="utf-8")
+    a, b = cur.find(BLOCK_START), cur.find(BLOCK_END)
+    if a != -1 and b > a:
+        new = cur[:a] + block + cur[b + len(BLOCK_END):].lstrip("\n")
+        if new == cur:
+            return "unchanged"
+        path.write_text(new, encoding="utf-8")
+        return "updated"
+    path.write_text(cur.rstrip("\n") + "\n\n" + block, encoding="utf-8")
+    return "appended"
+
+
 def find_root() -> Path:
     env = os.environ.get("DL_WORKSPACE")
     if env:

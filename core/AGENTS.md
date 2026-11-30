@@ -22,7 +22,7 @@ Saving or pasting a meeting record into the inbox does nothing by itself: no aut
 
 ## Scripts
 
-Scripts are plain Python 3 (standard library; `python-pptx` only for the PPT step). In the skills, `{SCRIPTS}` is the folder that holds them (`core/scripts/` in the product repo, or wherever the adapter installed them). **Run them from the workspace root**, or set `DL_WORKSPACE` to the workspace folder. Scripts print to stdout and exit non-zero on errors; show their output rather than paraphrasing it.
+Scripts are plain Python 3 (standard library; `python-pptx` only for the PPT step). The skills give the exact script paths; the scripts are installed together with the tool. **Run them from the workspace root**, or set `DL_WORKSPACE` to the workspace folder. Scripts print to stdout and exit non-zero on errors; show their output rather than paraphrasing it.
 
 ## Data policy (check before first use)
 
