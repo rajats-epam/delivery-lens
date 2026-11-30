@@ -12,6 +12,7 @@ Written below as `/dl-<name>`. In the Claude Code plugin the same commands are `
 |---|---|
 | `/dl-setup [folder]` | `skills/setup/SKILL.md` (guided onboarding; creates the workspace) |
 | `/dl-ingest YYYY-MM-DD [--stream NAME] [--dry-run] [--catch-up]` | `skills/ingest/SKILL.md` |
+| `/dl-map [wbs\|actions\|report\|ppt\|sync]` | `skills/map/SKILL.md` (own formats: Excel, CSV, report outline, PPT template) |
 | `/dl-digest today\|week` | `skills/digest/SKILL.md` |
 | `/dl-check [weekly\|dashboard]` | `skills/check/SKILL.md` |
 | `/dl-publish weekly` | `skills/publish-weekly/SKILL.md` (client weekly status, then PPT) |

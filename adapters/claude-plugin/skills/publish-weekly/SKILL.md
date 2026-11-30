@@ -35,6 +35,7 @@ Produces `reports/weekly/YYYY-MM-DD-weekly-status.md` (date = the Friday of the 
    - A custom template must keep the same structure as the default (3 RAG tiles, two column headers, two body boxes with at least one heading and one bullet paragraph each); if the script reports it cannot find them, fall back to the default and say so.
    - The title shows the project name from the config (`project.name`).
    Show the fit-estimate lines and remind the user to open the PPTX and check it. The PPT step uses no model tokens.
+6b. **Own report format.** If `plan/formats/report.mapping.json` exists, run `python ${CLAUDE_PLUGIN_ROOT}/scripts/dl_map.py report-render reports/weekly/YYYY-MM-DD-weekly-status.md`. It writes the delivery manager's version next to the standard one (their headings and RAG wording, internal RAG reasons removed). Send that one; the standard report is still the one that was checked.
 7. **Remind:** send only the deck (or the cleaned report) to the client. **Never send the dashboard.**
 
 ## Heading lock

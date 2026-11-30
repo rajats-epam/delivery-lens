@@ -2,7 +2,7 @@
 
 Turns daily meeting transcripts into a working WBS, actions and RAID, a client-safe weekly status (Markdown and PPT), and an internal HTML dashboard. Built for EPAM delivery managers; works with Claude Code, Cursor and GitHub Copilot.
 
-**Status: Phase 3.** Core scripts, skills, the Claude Code plugin, the weekly publish path with a bundled EPAM-branded default slide, and the dashboard exist and pass their tests. Cursor and Copilot adapters come later. See `PLAN.md`.
+**Status: Phase 4.** Core scripts, skills, the Claude Code plugin, the weekly publish path with a bundled EPAM-branded default slide, the dashboard, and own-format support (Excel/CSV/Markdown WBS and action log, report headings, PPT templates, SoW seeding) exist and pass their tests. Cursor and Copilot adapters come later. See `PLAN.md`.
 
 ## Install (Claude Code)
 

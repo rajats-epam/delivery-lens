@@ -67,6 +67,7 @@ def cmd_init(meeting_date: str, force: bool, session: str | None) -> int:
         label = st.get("session", mc.default_session())
         print(f"skip: {meeting_date} session={label} already ingested with the same hash (use --force to reprocess)")
         return 2
+    warn_if_own_files_changed()
     src = mc.ingest_transcript_path(meeting_date, session)
     words = len(src.read_text(encoding="utf-8", errors="replace").split())
     cap = mc.word_cap(session)
@@ -175,6 +176,32 @@ def is_git_repo() -> bool:
         return False
 
 
+def export_to_own_formats() -> None:
+    """After a save: write the changes into the delivery manager's own files (only where a mapping exists)."""
+    try:
+        import dl_formats as fm
+        for st in fm.sync_status():
+            if st["state"] == "missing-file":
+                print(f"WARN  own-format file {st['file']} not found; {st['artefact']} not exported")
+                continue
+            res = fm.sync_export(st["artefact"], apply=True)
+            print("\n".join(res.lines()))
+    except Exception as e:  # never undo a saved ingest because an export failed
+        print(f"WARN  export to the own-format file failed ({e}); the standard files are saved. Run dl_map.py export --apply after fixing it")
+
+
+def warn_if_own_files_changed() -> None:
+    try:
+        import dl_formats as fm
+        for st in fm.sync_status():
+            if st["state"] == "dm-file-changed":
+                print(f"WARN  {st['file']} was edited since the last sync. Run: dl_map.py import --artefact {st['artefact']}  (dry-run first), then continue")
+            elif st["state"] == "never-synced":
+                print(f"WARN  {st['file']} has a mapping but was never synced. Run: dl_map.py import --artefact {st['artefact']} --apply")
+    except Exception:
+        pass
+
+
 def cmd_apply(
     stage_key: str,
     meeting_date: str,
@@ -204,6 +231,7 @@ def cmd_apply(
     il.append_entry(entry)
     shutil.rmtree(stage_dir(stage_key), ignore_errors=True)
     print(f"Saved {len(rels)} file(s); ledger entry mode=save.")
+    export_to_own_formats()
     if entry.get("tokenCheck"):
         print(f"tokenCheck: {entry['tokenCheck']} {entry.get('tokenFailReasons', '')}")
     if no_commit:

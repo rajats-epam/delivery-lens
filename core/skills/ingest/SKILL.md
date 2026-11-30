@@ -28,7 +28,8 @@ Orchestrator for the daily path. Always-on rules: `AGENTS.md` (check `dataPolicy
 
 Run commands from the workspace root (the folder with `delivery-lens.config.json`). All file edits go to the **staged copies** under `.ingest-staging/STAGE_KEY/`, never to the live files. Add `--stream …` when not the default stream.
 
-0. **Ledger check.** `python {SCRIPTS}/ingest_ledger.py status DATE [--stream SESSION]`
+0. **Own-format check.** `python {SCRIPTS}/dl_map.py status`. If it lists `dm-file-changed` or `never-synced`, the delivery manager keeps their own file: run `python {SCRIPTS}/dl_map.py import --artefact <a>` (dry run), show the changes, and on approval re-run with `--apply` **before** staging. `no mappings` means the default format is in use: continue.
+0b. **Ledger check.** `python {SCRIPTS}/ingest_ledger.py status DATE [--stream SESSION]`
    - `no-transcript` → stop and tell the user to save the path from `sourceFile` in status JSON.
    - `unchanged` → stop: already ingested with the same hash (re-run only with `--force`).
    - `changed` → corrected transcript: see "Corrected transcript" below.
@@ -45,7 +46,7 @@ Run commands from the workspace root (the folder with `delivery-lens.config.json
    - `--dry-run`: `python {SCRIPTS}/ingest_stage.py dry-run DATE [--stream SESSION]`.
    - On approval: `python {SCRIPTS}/ingest_stage.py apply DATE [--stream SESSION]`.
    - On rejection: `python {SCRIPTS}/ingest_stage.py discard DATE [--stream SESSION]`.
-7. **After apply.** Report: files touched, `tokenCheck` result (first five save ingests), where the views are (`logs/views/actions-today.md`, `actions-week.md`), and any unconfirmed items needing the user's answer. To undo a bad run: `git revert` the ingest commit (or restore from the pre-save diff if git is not initialised).
+7. **After apply.** The apply step also **exports the changes into the delivery manager's own files** when a mapping exists (it prints `export wbs: ...`); report what changed there and any `WARN` (conflicts, skipped formula cells). Report: files touched, `tokenCheck` result (first five save ingests), where the views are (`logs/views/actions-today.md`, `actions-week.md`), and any unconfirmed items needing the user's answer. To undo a bad run: `git revert` the ingest commit (or restore from the pre-save diff if git is not initialised).
 
 ## Token discipline
 

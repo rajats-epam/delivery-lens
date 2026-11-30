@@ -19,15 +19,17 @@ Creates a workspace (config, folders, starter logs, WBS skeleton, format files).
 5. **Meeting records:** what the DM uploads each day (default: Teams/Loop AI meeting notes as `.md`/`.txt`), the folder name for them, and whether it is `meeting-notes` (default) or `raw-transcript` (reserved, not built in v1). Ask for **one sample note** and list its headings (for example Decisions, Open questions, Meeting notes): these become `extract.noteHeadings` hints.
 6. **Client report:** will a client-facing weekly status be sent? If not, `client` tags stay unused.
 7. **Claims to avoid (optional):** wording the project must not use without evidence (for example "go-live complete"). Add as `claimsToAvoid` entries (`pattern` regex plus `message`) after scaffolding.
-8. **Own formats (optional):** if the DM has their own WBS grid, status report or PPT template, note it. Field mapping is a later phase (`dl map`); for now use the defaults and record the wish in the project notes.
+8. **Own formats (optional):** if the DM already keeps a WBS or action log in Excel/CSV, a status report outline or a PPT template, finish the scaffold first, then hand over to the `map` skill (`/delivery-lens:map`). Without them the defaults are used, including the bundled EPAM-branded weekly slide: never ask for a template just to get a slide.
 
 ## 2. Seed the baseline WBS (optional)
 
-Ask: "Do you have a SoW, a quarterly plan, or an existing WBS?" Accept pasted text, a `.md`/`.txt` file, or an Excel/CSV file the DM names.
+Ask: "Do you have a SoW, a quarterly plan, or an existing WBS?" If the DM has an existing WBS in Excel/CSV, use the `map` skill instead (it imports it and can freeze it as the baseline). Otherwise accept a `.docx`, `.xlsx`, `.csv`, `.md`/`.txt` file inside the workspace, or pasted text (save pasted text to a `.txt` file first). PDF is not supported: ask for a Word export or the relevant sections pasted.
 
-- From it, **propose** a baseline: workstreams, work items (verb first, about 6 to 14 words), plan week (`W<n>` or `W<n>-W<m>` counted from the start date) and owner **only where the source states them**. Unknown owner or date: `—`.
-- Show the proposal as a table in the 13-column WBS format (`plan/formats/wbs-template.md`). The DM edits it. **Nothing is written until the DM approves.**
-- On approval: write the rows to `plan/wbs-baseline.md` (frozen copy) and to `plan/wbs-working.md` under `## Work items` with every row `Not started`, `x of y` only if stated, `Last updated` = start date. Fill `## Week rollup` titles from the plan phases if the source gives them.
+1. After the scaffold (step 3) run `python ${CLAUDE_PLUGIN_ROOT}/scripts/seed_baseline.py extract FILE` and read the text. Long documents are truncated: read the rest in parts.
+2. **Propose** a baseline: workstreams, work items (verb first, about 6 to 14 words), plan week (`W<n>` or `W<n>-W<m>` counted from the start date and inside the total weeks) and owner **only where the source states them**. Never invent owners, dates or scope. Unknown owner: leave blank (it becomes `Unowned`); unknown date: leave blank.
+3. Show the proposal as a table in the 13-column WBS format (`plan/formats/wbs-template.md`) and ask the DM to edit it. **Nothing is written until the DM approves.**
+4. On approval write the approved rows to a JSON file `seed-proposal.json` (`{"rows": [{"Work item": ..., "Workstream": ..., "Owner": ..., "Plan week": ..., "Start": ..., "End": ..., "Dependency": ..., "Notes": ...}], "weekTitles": {"1": "Phase name"}}`) and run `python ${CLAUDE_PLUGIN_ROOT}/scripts/seed_baseline.py apply seed-proposal.json` (dry run: shows the validated rows and warnings), then again with `--apply`. The script forces status `Not started`, sets `Last updated` to the start date, generates ids, rejects plan weeks outside the calendar and duplicate ids, and refuses to overwrite a WBS that already has work items. It writes `plan/wbs-working.md` and the frozen `plan/wbs-baseline.md`.
+5. Show the warnings (rows with no owner or plan week) as questions for the DM.
 
 ## 3. Scaffold
 

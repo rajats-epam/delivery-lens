@@ -88,6 +88,30 @@ def walk(shapes):
         if sh.shape_type == 6:
             yield from walk(sh.shapes)
 
+def find_shapes_mapped(slide, mp):
+    """Shapes by id from a mapping file (see dl_pptmap.py); no heuristics."""
+    by_id = {s.shape_id: s for s in walk(slide.shapes)}
+    def get(i, what):
+        if i not in by_id:
+            sys.exit('Mapping refers to shape id %s (%s) that is not on the slide; re-run dl_map.py ppt-propose' % (i, what))
+        return by_id[i]
+    tiles = {k: (get(t['value'], k + ' value'), get(t['pill'], k + ' pill'), get(t['oval'], k + ' oval')) for k, t in mp['tiles'].items()}
+    heads = [get(mp['headers']['left'], 'left header'), get(mp['headers']['right'], 'right header')]
+    bodies = [get(mp['bodies']['left'], 'left body'), get(mp['bodies']['right'], 'right body')]
+    return tiles, heads, bodies
+
+def load_ppt_mapping(origin):
+    """A mapping applies to the DM's own template (workspace or given), never to the bundled default."""
+    if origin == 'bundled default':
+        return None
+    try:
+        sys.path.insert(0, str(HERE))
+        import json, dl_common as mc
+        p = mc.ROOT / mc.path_rel('pptMapping')
+        return json.loads(p.read_text(encoding='utf-8')) if p.is_file() else None
+    except Exception:
+        return None
+
 def find_shapes(slide):
     allsh = list(walk(slide.shapes))
     texts = [s for s in allsh if s.has_text_frame and not s.is_placeholder]
@@ -221,7 +245,10 @@ def main():
     slide = prs.slides[0]
     print('Template: %s (%s)' % (tpl, origin))
     titled = set_title(slide, a.project_name or project_name_from_config())
-    tiles, heads, bodies = find_shapes(slide)
+    mp = load_ppt_mapping(origin)
+    tiles, heads, bodies = find_shapes_mapped(slide, mp) if mp else find_shapes(slide)
+    if mp:
+        print('Mapping: shape ids from the workspace mapping file')
     for k in ('overall', 'scope', 'schedule'):
         set_rag(tiles[k], rag[k])
     set_header(heads[0], lh); set_header(heads[1], rh)

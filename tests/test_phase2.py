@@ -141,7 +141,7 @@ class ClaudePlugin(unittest.TestCase):
             self.assertRegex(fm.group(1), r"(?m)^name: \S+")
             self.assertRegex(fm.group(1), r"(?m)^description: \S+")
             names.add(f.parent.name if f.name == "SKILL.md" else f.stem)
-        self.assertEqual(names, {"setup", "ingest", "digest", "check", "publish-weekly", "publish-dashboard", "extractor"})
+        self.assertEqual(names, {"setup", "ingest", "digest", "check", "map", "publish-weekly", "publish-dashboard", "extractor"})
         for f in list(PLUGIN.glob("skills/**/*.md")) + list(PLUGIN.glob("agents/*.md")):
             text = f.read_text(encoding="utf-8")
             for token in ("{SCRIPTS}", "{SKILLS}", "{EXTRACTOR}", "/dl-"):

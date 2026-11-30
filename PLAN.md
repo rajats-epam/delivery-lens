@@ -10,6 +10,18 @@
 
 ## Implementation status
 
+**Phase 4 done (30 Nov 2026), pending a live test with a real own-format file.** New: skill `map` (`/delivery-lens:map`), `dl_map.py`, `dl_formats.py`, `dl_pptmap.py`, `seed_baseline.py`; `setup`, `ingest` and `publish-weekly` updated. 69 tests pass across 7 suites (`./run_tests.sh`).
+
+- **Design:** the standard Markdown files stay the working copy. A mapping file per artefact (`plan/formats/<artefact>.mapping.json`) syncs the DM's own file with them both ways: `import` (DM file to standard) and `export` (standard to DM file, in place, so layout, extra columns, title rows, formatting and column order survive). Rows are matched by an id column (prefix and zero-pad handled, or ids generated and written back into the DM's file).
+- **Formats:** WBS and action log as Excel (`openpyxl`), CSV (any delimiter) or a Markdown table. Dates (real Excel dates or text formats) and status words are translated both ways.
+- **Safety:** each field has a baseline from the last sync. A side's change is applied only if that side changed it and the other did not; if both changed it, it is a conflict (flagged, nothing overwritten). Empty DM cells never blank a value. Excel formula cells are never overwritten. A `<file>.dl-backup` is kept before any write. First import is the exception: the DM's file wins, so the dry run must be read first. Imported rows get `Last updated` = import date, and imported Done rows get an honest evidence note ("Marked Done in the DM's own file (imported)").
+- **Hooks:** `ingest apply` exports to the DM's files automatically; `ingest init` warns if the DM edited their file since the last sync.
+- **Report and PPT:** `report-render` applies the DM's headings and RAG wording and drops the internal RAG reasons; PPT templates map by shape id (`ppt-propose` detects it), used only for the DM's own template, never the bundled default.
+- **SoW or plan seeding:** `seed_baseline.py extract` (docx, xlsx, csv, md, txt; PDF refused) feeds the model; `seed_baseline.py apply` validates the DM-approved proposal (plan weeks inside the calendar, no duplicate ids, status forced to Not started, blank owner becomes Unowned, refuses to overwrite an existing WBS) and writes the working and baseline files.
+- **Checked on real data:** the source project's 19-row WBS imported with 0 cell differences, and export was idempotent.
+- **Limits (stated in the `map` skill):** RAID and unconfirmed logs are not mappable; no merged cells, formula columns or several tables per sheet; `% done` cannot be converted to `n of m`; custom PPTs must keep the default's structure; Word/PDF are read for seeding only. Not tested in a live agent session yet.
+
+
 **Phase 3 done (30 Nov 2026), pending your visual check of the slide.** Both tracks are built and tested.
 
 - **Default weekly PPT (your first-run feedback):** `core/templates/weekly-template.pptx` is the EPAM-branded slide (EPAM Master 2026.1, Human Sans, EPAM footer), derived from the source project's deck by `build/make_default_template.py` with all project and client text, speaker notes and author properties replaced. `fill_weekly_pptx.py` now picks the template in this order: `--template`, the workspace file (`paths.pptTemplate`, default `plan/formats/weekly-template.pptx`), then the bundled default, and prints which one it used. `--out` defaults next to the report, and the title shows `project.name`. The skill no longer asks the DM for a template.

@@ -37,6 +37,7 @@ CLAUDE_COMMANDS = [
     ("/dl-setup", "/delivery-lens:setup"),
     ("/dl-digest", "/delivery-lens:digest"),
     ("/dl-check", "/delivery-lens:check"),
+    ("/dl-map", "/delivery-lens:map"),
 ]
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
 
@@ -103,7 +104,9 @@ def marketplace_json() -> str:
 
 
 def tree_digest(root: Path) -> dict[str, bytes]:
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    """File contents by relative path, ignoring OS clutter (.DS_Store) and Python caches."""
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*"))
+            if p.is_file() and p.name != ".DS_Store" and "__pycache__" not in p.parts}
 
 
 def main() -> int:

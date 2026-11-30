@@ -62,6 +62,7 @@ DEFAULT_CONFIG: dict = {
         "dashboardDir": "dashboard",
         "dashboardTemplate": "plan/formats/weekly-dashboard-template.html",
         "pptTemplate": "plan/formats/weekly-template.pptx",
+        "pptMapping": "plan/formats/weekly-template.mapping.json",
         "archiveDir": "archive",
         "stagingDir": ".ingest-staging",
     },
